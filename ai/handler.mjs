@@ -48,8 +48,14 @@ function cleanMessages(raw) {
   return out;
 }
 
-// Меньше «размышлений» — быстрее первый ответ. Gemini 2.x — бюджет 0, Gemini 3 и новее — уровень LOW.
-const thinkingFor = (model) => (/^gemini-[12]\./.test(model) ? { thinkingBudget: 0 } : { thinkingLevel: 'LOW' });
+// Глубина «размышлений» модели перед ответом. По умолчанию — как решит сама модель: ответы полнее и точнее.
+// Чтобы отвечала быстрее, но проще, задайте на хостинге GEMINI_THINKING=low (или minimal / medium / high).
+function thinkingFor(model, env) {
+  const level = String(env.GEMINI_THINKING || '').trim().toUpperCase();
+  if (!level || level === 'DEFAULT') return null;
+  if (/^gemini-[12]\./.test(model)) return { thinkingBudget: level === 'MINIMAL' || level === 'LOW' ? 0 : -1 };
+  return { thinkingLevel: level };
+}
 
 async function geminiError(r) {
   let message = r.statusText;
@@ -63,8 +69,9 @@ async function openStream(env, payload) {
   const base = String(env.GEMINI_API_BASE || API_BASE).replace(/\/$/, '');
   let last = { status: 502, message: 'Нет доступной модели' };
   for (const model of models) {
-    for (const withThinking of [true, false]) {
-      const body = withThinking ? { ...payload, generationConfig: { ...payload.generationConfig, thinkingConfig: thinkingFor(model) } } : payload;
+    const thinking = thinkingFor(model, env);
+    for (const withThinking of thinking ? [true, false] : [false]) {
+      const body = withThinking ? { ...payload, generationConfig: { ...payload.generationConfig, thinkingConfig: thinking } } : payload;
       const r = await fetch(`${base}/models/${model}:streamGenerateContent?alt=sse`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
@@ -138,7 +145,7 @@ export async function handleChat(request, env = {}, ip = '') {
   const payload = {
     systemInstruction: { parts: [{ text: systemPrompt(data.context && typeof data.context === 'object' ? data.context : {}) }] },
     contents: messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
-    generationConfig: { maxOutputTokens: 2048 },
+    generationConfig: { maxOutputTokens: 4096 },
   };
   try {
     const upstream = await openStream(env, payload);
