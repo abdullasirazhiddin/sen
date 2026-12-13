@@ -1,0 +1,155 @@
+/* =========================================================
+   Sen Jurek — облачная функция ассистента (общий код для Vercel и Netlify)
+   Принимает сообщения чата, отправляет их в Google Gemini и
+   передаёт ответ в приложение по частям, по мере того как модель его пишет.
+   Ключ берётся из переменной окружения GEMINI_API_KEY на хостинге —
+   в файлы сайта его класть нельзя.
+   ========================================================= */
+import PROMPT from './prompt.mjs';
+
+const API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+const DEFAULT_MODELS = 'gemini-3.8-flash,gemini-flash-latest,gemini-2.5-flash';
+const LIMITS = { body: 64 * 1024, messages: 20, chars: 2000 };
+
+const hits = new Map();
+let workingModel = null;
+
+const json = (status, obj) => new Response(JSON.stringify(obj), {
+  status,
+  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+});
+
+// Сколько сообщений в минуту принимать с одного адреса. На мероприятии все телефоны в одной Wi-Fi сети
+// выходят в интернет с одного адреса — тогда увеличьте RATE_LIMIT в настройках хостинга.
+function rateOk(ip, env) {
+  const perMinute = Number(env.RATE_LIMIT) || 30;
+  const now = Date.now();
+  const recent = (hits.get(ip) || []).filter((t) => now - t < 60000);
+  if (recent.length >= perMinute) { hits.set(ip, recent); return false; }
+  recent.push(now); hits.set(ip, recent);
+  if (hits.size > 5000) hits.clear();
+  return true;
+}
+
+function systemPrompt(ctx = {}) {
+  const name = String(ctx.name || '').trim().slice(0, 40);
+  const phones = (Array.isArray(ctx.helplines) ? ctx.helplines : []).slice(0, 3).map((p) => String(p).slice(0, 120));
+  return PROMPT.replaceAll('{name}', name || 'не указано').replaceAll('{helplines}', phones.join('; ') || 'единый экстренный номер 112');
+}
+
+function cleanMessages(raw) {
+  const out = [];
+  for (const m of (Array.isArray(raw) ? raw : []).slice(-LIMITS.messages)) {
+    if (!m || typeof m !== 'object') continue;
+    const text = String(m.text || '').trim().slice(0, LIMITS.chars);
+    if (text) out.push({ role: m.role === 'model' ? 'model' : 'user', text });
+  }
+  while (out.length && out[0].role !== 'user') out.shift();
+  return out;
+}
+
+// Меньше «размышлений» — быстрее первый ответ. Gemini 2.x — бюджет 0, Gemini 3 и новее — уровень LOW.
+const thinkingFor = (model) => (/^gemini-[12]\./.test(model) ? { thinkingBudget: 0 } : { thinkingLevel: 'LOW' });
+
+async function geminiError(r) {
+  let message = r.statusText;
+  try { message = (await r.json()).error.message || message; } catch { /* тело не JSON */ }
+  return { status: r.status, message };
+}
+
+/* Открывает потоковый ответ Gemini. Если модель недоступна для ключа — пробует следующую. */
+async function openStream(env, payload) {
+  const models = workingModel ? [workingModel] : String(env.GEMINI_MODELS || DEFAULT_MODELS).split(',').map((m) => m.trim()).filter(Boolean);
+  const base = String(env.GEMINI_API_BASE || API_BASE).replace(/\/$/, '');
+  let last = { status: 502, message: 'Нет доступной модели' };
+  for (const model of models) {
+    for (const withThinking of [true, false]) {
+      const body = withThinking ? { ...payload, generationConfig: { ...payload.generationConfig, thinkingConfig: thinkingFor(model) } } : payload;
+      const r = await fetch(`${base}/models/${model}:streamGenerateContent?alt=sse`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+        body: JSON.stringify(body),
+      });
+      if (r.ok) { workingModel = model; return r; }
+      last = await geminiError(r);
+      // модель не поддерживает настройку размышлений — повторяем без неё
+      if (withThinking && r.status === 400 && /think/i.test(last.message)) continue;
+      break;
+    }
+    const modelMissing = last.status === 404 || (last.status === 400 && /model/i.test(last.message));
+    if (!modelMissing) break;
+  }
+  throw last;
+}
+
+/* Превращает поток событий Gemini (SSE) в простой текст по частям. */
+function textStream(resp) {
+  const reader = resp.body.getReader();
+  const dec = new TextDecoder(), enc = new TextEncoder();
+  let buf = '';
+  const take = (line) => {
+    if (!line.startsWith('data:')) return '';
+    try {
+      const parts = JSON.parse(line.slice(5)).candidates?.[0]?.content?.parts || [];
+      return parts.filter((p) => p.text && !p.thought).map((p) => p.text).join('');
+    } catch { return ''; }
+  };
+  return new ReadableStream({
+    async pull(ctrl) {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) {
+          const rest = take(buf.trim());
+          if (rest) ctrl.enqueue(enc.encode(rest));
+          ctrl.close();
+          return;
+        }
+        buf += dec.decode(value, { stream: true });
+        let out = '', i;
+        while ((i = buf.indexOf('\n')) >= 0) { out += take(buf.slice(0, i).trim()); buf = buf.slice(i + 1); }
+        if (out) { ctrl.enqueue(enc.encode(out)); return; }
+      }
+    },
+    cancel() { reader.cancel(); },
+  });
+}
+
+export async function handleChat(request, env = {}, ip = '') {
+  if (request.method === 'GET') return json(200, { ok: true, key: !!env.GEMINI_API_KEY, model: workingModel });
+  if (request.method !== 'POST') return json(405, { error: 'Метод не поддерживается' });
+
+  // принимаем запросы только со своего сайта (и с адресов из ALLOWED_ORIGINS)
+  const origin = (request.headers.get('origin') || '').replace(/\/$/, '');
+  const own = new URL(request.url).origin;
+  const allowed = String(env.ALLOWED_ORIGINS || '').split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
+  if (origin && origin !== own && !allowed.includes(origin)) return json(403, { error: 'Этот сайт не может обращаться к ассистенту' });
+
+  if (!env.GEMINI_API_KEY) return json(503, { error: 'На сервере не задан GEMINI_API_KEY' });
+  const who = ip || request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'anon';
+  if (!rateOk(who, env)) return json(429, { error: 'Слишком много сообщений подряд. Подожди минуту.' });
+
+  const raw = await request.text();
+  if (!raw || raw.length > LIMITS.body) return json(413, { error: 'Слишком большой запрос' });
+  let data;
+  try { data = JSON.parse(raw); } catch { return json(400, { error: 'Неверный формат запроса' }); }
+  const messages = cleanMessages(data.messages);
+  if (!messages.length) return json(400, { error: 'Нет сообщения' });
+
+  const payload = {
+    systemInstruction: { parts: [{ text: systemPrompt(data.context && typeof data.context === 'object' ? data.context : {}) }] },
+    contents: messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
+    generationConfig: { maxOutputTokens: 2048 },
+  };
+  try {
+    const upstream = await openStream(env, payload);
+    return new Response(textStream(upstream), {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' },
+    });
+  } catch (e) {
+    console.error('Gemini:', e.status, e.message);
+    const msg = e.status === 401 || e.status === 403 ? 'Gemini не принял ключ. Проверь GEMINI_API_KEY в настройках хостинга'
+      : e.status === 429 ? 'Достигнут лимит запросов Gemini. Попробуй позже.'
+      : e.status ? 'Ассистент временно недоступен' : 'Нет связи с Gemini';
+    return json(502, { error: msg });
+  }
+}

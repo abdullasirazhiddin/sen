@@ -1,0 +1,12 @@
+# Netlify: сайт публикуется из корня папки, функция ассистента — из netlify/functions.
+# Ключ Gemini задаётся в Site configuration → Environment variables → GEMINI_API_KEY.
+[build]
+  publish = "."
+
+[functions]
+  directory = "netlify/functions"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
