@@ -1,5 +1,5 @@
 /* Sen Jurek — офлайн-кэш (работает, когда сайт открыт по http/https) */
-const CACHE = 'sen-jurek-v1.8.2';
+const CACHE = 'sen-jurek-v1.9.0';
 const FILES = [
   './',
   "assets/fonts/manrope-cyrillic-400-normal.woff2",
@@ -57,6 +57,19 @@ const FILES = [
   "js/screens-settings.js",
   "js/screens-tools.js",
   "manifest.webmanifest",
+  "js/i18n.js",
+  "js/legal.js",
+  "js/client.js",
+  "assets/fonts/onest-kazakh-400.woff2",
+  "assets/fonts/onest-kazakh-500.woff2",
+  "assets/fonts/onest-kazakh-600.woff2",
+  "assets/fonts/onest-kazakh-700.woff2",
+  "assets/fonts/onest-kazakh-800.woff2",
+  "assets/fonts/onest-kazakh2-400.woff2",
+  "assets/fonts/onest-kazakh2-500.woff2",
+  "assets/fonts/onest-kazakh2-600.woff2",
+  "assets/fonts/onest-kazakh2-700.woff2",
+  "assets/fonts/onest-kazakh2-800.woff2",
 ];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

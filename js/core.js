@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const SJ = (window.SJ = window.SJ || {});
-  SJ.version = '1.3.2';
+  SJ.version = '1.4.0';
   const KEY = 'senjurek.v1';
 
   /* ---------------- Утилиты ---------------- */
@@ -25,9 +25,15 @@
   const MONTHS_S = ['янв.', 'февр.', 'мар.', 'апр.', 'мая', 'июн.', 'июл.', 'авг.', 'сент.', 'окт.', 'нояб.', 'дек.'];
   const MONTHS_N = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
   SJ.WD = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
-  SJ.monthName = (i) => MONTHS_N[i];
-  SJ.fmtDate = (ts, short) => { const d = new Date(ts); return d.getDate() + ' ' + (short ? MONTHS_S : MONTHS_G)[d.getMonth()]; };
-  SJ.fmtDateY = (ts) => { const d = new Date(ts); return d.getDate() + ' ' + MONTHS_G[d.getMonth()] + ' ' + d.getFullYear(); };
+  // для казахского и английского даты форматирует браузер (Intl), для русского — свои формы месяцев
+  const intl = (o) => { const l = SJ.lang ? SJ.lang() : 'ru'; if (l === 'ru') return null; try { return new Intl.DateTimeFormat(SJ.langInfo(l).locale, o); } catch (e) { return null; } };
+  // казахские названия месяцев (у браузеров краткая форма для kk — «М12», поэтому свои)
+  const KK_M = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
+  const KK_S = ['қаң.', 'ақп.', 'нау.', 'сәу.', 'мам.', 'мау.', 'шіл.', 'там.', 'қыр.', 'қаз.', 'қар.', 'жел.'];
+  const lng = () => (SJ.lang ? SJ.lang() : 'ru');
+  SJ.monthName = (i) => { const l = lng(); if (l === 'kk') return KK_M[i].charAt(0).toUpperCase() + KK_M[i].slice(1); const f = intl({ month: 'long' }); if (!f) return MONTHS_N[i]; const s = f.format(new Date(2024, i, 15)); return s.charAt(0).toUpperCase() + s.slice(1); };
+  SJ.fmtDate = (ts, short) => { const d = new Date(ts), l = lng(); if (l === 'kk') return d.getDate() + ' ' + (short ? KK_S : KK_M)[d.getMonth()]; const f = intl({ day: 'numeric', month: short ? 'short' : 'long' }); if (f) return f.format(d); return d.getDate() + ' ' + (short ? MONTHS_S : MONTHS_G)[d.getMonth()]; };
+  SJ.fmtDateY = (ts) => { const d = new Date(ts), l = lng(); if (l === 'kk') return d.getFullYear() + ' ж. ' + d.getDate() + ' ' + KK_M[d.getMonth()]; const f = intl({ day: 'numeric', month: 'long', year: 'numeric' }); if (f) return f.format(d); return d.getDate() + ' ' + MONTHS_G[d.getMonth()] + ' ' + d.getFullYear(); };
   SJ.fmtTime = (ts) => { const d = new Date(ts); return SJ.pad(d.getHours()) + ':' + SJ.pad(d.getMinutes()); };
   SJ.mmss = (s) => { s = Math.max(0, Math.round(s)); return SJ.pad(Math.floor(s / 60)) + ':' + SJ.pad(s % 60); };
   SJ.fmtDur = (s) => { s = Math.round(s); const m = Math.floor(s / 60), r = s % 60; if (!m) return r + ' с'; if (m >= 60) return Math.floor(m / 60) + ' ч ' + (m % 60) + ' мин'; return m + ' мин' + (r ? ' ' + r + ' с' : ''); };
@@ -47,7 +53,7 @@
     quiz: {},
     program: { id: 'my', startedAt: Date.now(), tasksPerDay: 4, goals: ['stress'], enabled: { mood: true, journal: true, tests: true, breathing: true, quotes: true, affirmations: true, challenges: true, articles: true, meditation: true } },
     settings: {
-      theme: 'light', icon: 'original', lang: 'ru', country: '', shake: true, sound: true, vibration: true, voice: true,
+      theme: 'light', icon: 'original', lang: 'ru', langChosen: false, country: '', shake: true, sound: true, vibration: true, voice: true,
       pinEnabled: false, pinHash: '',
       notif: { enabled: false, sleep: '23:00', wake: '07:30', moodPerDay: 2, streak: true, asked: false },
     },
@@ -136,6 +142,7 @@
     clearTimeout(saveT);
     const doit = () => { try { localStorage.setItem(KEY, JSON.stringify(SJ.state)); } catch (e) { SJ.toast('Не удалось сохранить: память браузера заполнена'); } };
     if (now) doit(); else saveT = setTimeout(doit, 150);
+    if (SJ.syncSoon && SJ.state.client && SJ.state.client.id) SJ.syncSoon();
   };
   window.addEventListener('pagehide', () => SJ.save(true));
   SJ.resetAll = async () => { localStorage.removeItem(KEY); await SJ.media.clear(); SJ.load(); };
@@ -502,6 +509,7 @@
     catch (e) { return 'h' + SJ.hash('sj:' + s); }
   };
   SJ.share = async (text, title = 'Sen Jurek') => {
+    if (SJ.t) { text = SJ.t(text); title = SJ.t(title); }
     try { if (navigator.share) { await navigator.share({ title, text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(text); SJ.toast('Текст скопирован — можно вставить в сообщение'); } catch (e) { SJ.toast('Поделиться не получилось'); }
   };

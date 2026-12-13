@@ -743,3 +743,63 @@ a.btn{text-decoration:none}
   .plan-right{padding-top:8px}
   .plan-right .section-title{margin-top:14px}
 }
+/* кривая напряжения в личном отчёте */
+.stress-chart{position:relative}
+.sc-pill{position:absolute;padding:3px 10px;border-radius:999px;background:#fff;color:#1F1F1F;font-size:11.5px;font-weight:700;line-height:16px;white-space:nowrap}
+
+/* ---------- Языки ---------- */
+.lp-slot{position:relative;width:44px;height:44px;flex:none}
+.lang-pill{position:absolute;right:0;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px 0 9px;border-radius:999px;background:var(--surface);border:1.5px solid var(--line);font-size:12.5px;font-weight:800;color:var(--ink);white-space:nowrap;z-index:6;animation:lpIn .45s ease both}
+.lang-pill .ico{width:15px;height:15px;color:var(--ink-2)}
+.lang-pill:active{transform:translateY(-50%) scale(.97)}
+@keyframes lpIn{from{opacity:0;transform:translateY(-50%) translateX(6px)}to{opacity:1;transform:translateY(-50%)}}
+.flag{flex:none;display:block}
+.lang-list{display:flex;flex-direction:column;gap:10px}
+.lang-opt{display:flex;align-items:center;gap:14px;width:100%;padding:13px 16px;border-radius:18px;background:var(--surface);border:1.5px solid transparent;text-align:left;transition:background .15s,border-color .15s,transform .1s}
+.lang-opt:active{transform:scale(.99)}
+.lang-opt b{display:block;font-size:16px;line-height:1.3}
+.lang-code{display:block;font-size:12px;font-weight:700;color:var(--ink-3);letter-spacing:.04em}
+.lang-check{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;color:transparent;flex:none}
+.lang-opt.sel{border-color:#1F1F1F;background:var(--brand)}
+.lang-opt.sel b,.lang-opt.sel .lang-code{color:#1F1F1F}
+.lang-opt.sel .lang-check{background:#1F1F1F;border-color:#1F1F1F;color:var(--brand)}
+.sheet .lang-opt{background:var(--surface-2)}
+.sheet .lang-opt.sel{background:var(--brand)}
+.li-art{position:relative;height:250px;margin-top:34px;display:grid;place-items:center}
+.li-art > *{grid-area:1/1}
+.li-ring{width:214px;height:214px;border-radius:50%;border:1.5px dashed var(--line-2);animation:liSpin 60s linear infinite}
+@keyframes liSpin{to{transform:rotate(360deg)}}
+.li-flag{display:grid;place-items:center;border-radius:50%;background:var(--surface);padding:5px;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.li-flag.on{padding:9px;animation:liPop .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes liPop{from{scale:.8;opacity:0}to{scale:1;opacity:1}}
+.li-globe{width:40px;height:40px;border-radius:50%;background:#1F1F1F;color:var(--brand);display:grid;place-items:center;transform:translate(40px,40px);z-index:2}
+@media (prefers-reduced-motion:reduce){.li-ring,.li-flag.on,.lang-pill{animation:none}}
+
+/* ---------- Год рождения ---------- */
+.year-wheel{position:relative;height:250px}
+.yw-band{position:absolute;left:0;right:0;top:100px;height:50px;border-top:1.5px solid var(--line-2);border-bottom:1.5px solid var(--line-2);pointer-events:none}
+.yw-list{height:250px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;padding:100px 0;text-align:center;-webkit-mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent)}
+.yw-list::-webkit-scrollbar{display:none}
+.yw-item{height:50px;line-height:50px;scroll-snap-align:center;font-size:22px;font-weight:800;color:var(--ink-3);cursor:pointer;transition:font-size .12s,color .12s}
+.yw-item.on{font-size:30px;color:var(--ink)}
+
+/* ---------- Контакт и согласия ---------- */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:var(--surface);border:1.5px solid var(--line)}
+.seg button{height:42px;border-radius:12px;font-weight:700;font-size:14.5px;color:var(--ink-2);transition:background .15s,color .15s}
+.seg button.on{background:#1F1F1F;color:#fff}
+.consents{display:flex;flex-direction:column;gap:14px}
+.consent{display:flex;gap:12px;align-items:flex-start;cursor:pointer;line-height:1.45;position:relative}
+.consent input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.consent .cbox{width:24px;height:24px;border-radius:8px;border:1.5px solid var(--line-2);background:var(--surface);display:grid;place-items:center;color:transparent;flex:none;margin-top:1px;transition:background .15s,border-color .15s}
+.consent input:checked + .cbox{background:#1F1F1F;border-color:#1F1F1F;color:var(--brand)}
+.consent input:focus-visible + .cbox{outline:2px solid var(--brand-deep);outline-offset:2px}
+.consent a{color:var(--brand-deep);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+
+/* ---------- Правовые документы и пометка ИИ ---------- */
+.article-body.legal ul{margin:0 0 14px;padding-left:20px}
+.article-body.legal li{margin:6px 0;font-size:15.5px;line-height:1.6}
+.article-body.legal a{color:var(--brand-deep);font-weight:700}
+.legal-note{background:var(--brand-soft);border-radius:16px;padding:14px 16px;margin:4px 0 16px;font-size:15px;line-height:1.55}
+.msg-note.ai{color:var(--brand-deep)}
+.lang-pill.inline{position:static;transform:none;animation:none}
+.lang-pill.inline:active{transform:scale(.97)}

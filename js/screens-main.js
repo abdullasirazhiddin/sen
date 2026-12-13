@@ -138,8 +138,9 @@
     const cursorFade = (on) => { cur.style.opacity = on ? 1 : 0; if (cur.animate) cur.animate([{ opacity: on ? 0 : 1 }, { opacity: on ? 1 : 0 }], { duration: 400, easing: 'ease' }); };
     // печать текста по буквам
     const type = async (text) => {
+      text = SJ.t(text); // буквы печатаются по одной — переводим строку заранее
       clear(msg); msg.classList.add('in');
-      msg.innerHTML = '<div class="tw">' + text.split(' ').map((w) => `<span class="w">${[...w].map((ch) => `<span class="ch">${E(ch)}</span>`).join('')}</span>`).join('<span class="ch sp"> </span>') + '</div>';
+      msg.innerHTML = '<div class="tw" translate="no">' + text.split(' ').map((w) => `<span class="w">${[...w].map((ch) => `<span class="ch">${E(ch)}</span>`).join('')}</span>`).join('<span class="ch sp"> </span>') + '</div>';
       const chars = [...msg.querySelectorAll('.ch')], cr = () => circle.getBoundingClientRect();
       if (!chars.length) return;
       const f = chars[0].getBoundingClientRect(), c0 = cr();

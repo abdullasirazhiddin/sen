@@ -7,7 +7,7 @@
   const APP = CFG.appName;
 
   /* ---------- охранник маршрутов ---------- */
-  const OPEN = ['splash', 'breathe', 'welcome', 'ob-intro', 'ob-name', 'ob-hello', 'quiz', 'ob-loading', 'ob-report', 'legal', 'notice'];
+  const OPEN = ['splash', 'breathe', 'lang-intro', 'welcome', 'ob-intro', 'ob-name', 'ob-birth', 'ob-hello', 'quiz', 'ob-loading', 'ob-report', 'ob-account', 'legal', 'notice'];
   SJ.guard = (r) => {
     const st = SJ.state;
     if (r.name === 'lock' || r.name === 'splash') return null;
@@ -17,8 +17,8 @@
   };
 
   const progress = (i) => {
-    const total = C.quiz.length + 4;
-    return `<div class="ob-top"><button class="icon-btn" data-back>${I('chevron-left', '', 2.2)}</button><div class="ob-progress"><div class="bar"><i style="width:${Math.round((i / total) * 100)}%"></i></div></div><span style="width:44px"></span></div>`;
+    const total = C.quiz.length + 5;
+    return `<div class="ob-top"><button class="icon-btn" data-back>${I('chevron-left', '', 2.2)}</button><div class="ob-progress"><div class="bar"><i style="width:${Math.round((i / total) * 100)}%"></i></div></div>${SJ.langPill()}</div>`;
   };
 
   /* ---------- Заставка ---------- */
@@ -86,20 +86,39 @@
         const MID = IN0 + IN;
         const wo = t < MID ? fade(t, IN0 - 200, IN0 + 300) * (1 - fade(t, MID - 300, MID)) : fade(t, MID, MID + 300) * (1 - fade(t, END - 300, END));
         bw.style.opacity = wo;
-        if (t >= END + 550) { if (!done) { done = true; SJ.go('welcome', { replace: true }); } return; }
+        if (t >= END + 550) { if (!done) { done = true; SJ.go(afterBreath(), { replace: true }); } return; }
         raf = requestAnimationFrame(frame);
       };
       raf = requestAnimationFrame(frame);
       SJ.onLeave(() => cancelAnimationFrame(raf));
     },
-    actions: { skip: () => SJ.go('welcome', { replace: true }) },
+    actions: { skip: () => SJ.go(afterBreath(), { replace: true }) },
+  });
+  const afterBreath = () => (SJ.state.settings.langChosen || SJ.state.seen.langIntro ? 'welcome' : 'lang-intro');
+
+  /* ---------- Язык: выбран автоматически по браузеру ---------- */
+  SJ.route('lang-intro', {
+    cls: 'flush',
+    render: () => {
+      const l = SJ.langInfo(SJ.lang());
+      return `<div class="glow"></div><div class="flex-screen lang-intro" style="padding:0 22px">
+        <div class="li-art" aria-hidden="true"><div class="li-ring"></div>${(() => { const pos = [[-96, -54], [92, 58]]; let k = 0; return SJ.LANGS.map((x) => { const on = x.id === l.id, p = on ? [0, 0] : pos[k++]; return `<span class="li-flag ${on ? 'on' : ''}" style="transform:translate(${p[0]}px,${p[1]}px)">${SJ.flag(x.id, on ? 96 : 44)}</span>`; }).join(''); })()}<span class="li-globe">${I('globe', '', 2.2)}</span></div>
+        <h1 class="h1 center-t mt16" translate="no">${E(l.hello)}</h1>
+        <p class="lead center-t mt12">Мы выбрали язык, как в твоём браузере. Его можно поменять сейчас или позже в настройках.</p>
+        <div class="mt24">${SJ.langOptions(l.id)}</div>
+        <div class="bottom-cta" style="padding-bottom:22px"><button class="btn btn-dark" data-act="ok">Продолжить</button></div></div>`;
+    },
+    actions: {
+      lang: async (t) => { if (t.dataset.lang !== SJ.lang()) await SJ.i18n.set(t.dataset.lang); },
+      ok: () => { const s = SJ.state; s.settings.langChosen = true; s.seen.langIntro = true; SJ.save(true); SJ.go('welcome', { replace: true }); },
+    },
   });
 
   /* ---------- Добро пожаловать ---------- */
   SJ.route('welcome', {
     cls: 'flush',
     render: () => `<div class="glow"></div><div class="flex-screen" style="padding:0 22px">
-      <div class="row between" style="height:60px">${A.wordmark(26)}<button class="link bold" style="padding:8px" data-act="restore">Войти</button></div>
+      <div class="row between" style="height:60px">${A.wordmark(26)}<div class="row" style="gap:4px"><button class="link bold" style="padding:8px" data-act="restore">Войти</button>${SJ.langPill(true)}</div></div>
       <div style="display:flex;justify-content:center;align-items:flex-end;gap:0;margin-top:10px;position:relative;height:250px">
         <div style="position:absolute;left:6px;top:20px">${A.blob('w1', 'sand', 84)}</div>
         <div style="position:absolute;right:4px;top:50px">${A.blob('w2', 'olive', 70)}</div>
@@ -107,7 +126,7 @@
       <h1 class="h1 xl center-t mt16">Добро пожаловать в ${E(APP)}</h1>
       <p class="lead center-t mt12">Место, где можно выдохнуть: дыхание, дневник, медитации и поддержка — в одном приложении.</p>
       <div class="bottom-cta" style="padding-bottom:22px"><button class="btn btn-dark" data-go="ob-intro">Начать</button>
-      <p class="xs faint center-t mt12">Нажимая «Начать», ты соглашаешься с <a href="#/legal/terms">Правилами</a> и <a href="#/legal/privacy">Политикой конфиденциальности</a>.</p></div>
+      <p class="xs faint center-t mt12">Нажимая «Начать», ты принимаешь условия: <a href="#/legal/terms">Правила</a> и <a href="#/legal/privacy">Политика конфиденциальности</a>.</p></div>
       <input type="file" id="restoreFile" accept="application/json,.json" class="hidden"></div>`,
     mount(el) {
       el.querySelector('#restoreFile').addEventListener('change', async (e) => {
@@ -149,11 +168,44 @@
       i.addEventListener('keydown', (e) => { if (e.key === 'Enter' && i.value.trim()) b.click(); });
       setTimeout(() => i.focus(), 300);
     },
-    actions: { save: () => { const v = document.getElementById('nm').value.trim(); if (!v) return; SJ.state.profile.name = v; SJ.save(); SJ.go('ob-hello'); } },
+    actions: { save: () => { const v = document.getElementById('nm').value.trim(); if (!v) return; SJ.state.profile.name = v; SJ.save(); SJ.go('ob-birth'); } },
+  });
+
+  /* ---------- Год рождения ---------- */
+  SJ.yearWheel = {
+    html: () => {
+      const y = new Date().getFullYear(), years = []; for (let i = y - 12; i >= y - 90; i--) years.push(i);
+      return `<div class="year-wheel"><div class="yw-band"></div><div class="yw-list" id="wheel">${years.map((v) => `<div class="yw-item" data-y="${v}">${v}</div>`).join('')}</div></div>`;
+    },
+    mount(el, cur, onPick) {
+      const w = el.querySelector('#wheel'), items = [...w.children];
+      const idx = Math.max(0, items.findIndex((x) => +x.dataset.y === +cur));
+      w.scrollTop = idx * 50;
+      const paint = () => { const i = SJ.clamp(Math.round(w.scrollTop / 50), 0, items.length - 1); items.forEach((x, k) => x.classList.toggle('on', k === i)); el._y = items[i] && items[i].dataset.y; if (onPick) onPick(el._y); };
+      w.addEventListener('scroll', paint, { passive: true });
+      items.forEach((x, k) => x.addEventListener('click', () => w.scrollTo({ top: k * 50, behavior: 'smooth' })));
+      paint();
+    },
+  };
+  SJ.age = () => { const b = +SJ.state.profile.birthYear; return b ? new Date().getFullYear() - b : null; };
+  SJ.isMinor = () => { const a = SJ.age(); return a != null && a < 18; };
+  SJ.route('ob-birth', {
+    render: () => `<div class="glow soft"></div><div class="flex-screen">${progress(3)}
+      <h1 class="h1 mt16">В каком году ты родился?</h1>
+      <p class="muted mt8">Так мы подберём подходящие практики и правильно оформим согласия. Год рождения виден только тебе.</p>
+      <div class="mt16">${SJ.yearWheel.html()}</div>
+      <p class="small muted mt8 center-t" id="ageNote"></p>
+      <div class="bottom-cta"><button class="btn btn-dark" data-act="save">Сохранить</button></div></div>`,
+    mount(el) {
+      const cur = +SJ.state.profile.birthYear || new Date().getFullYear() - 20;
+      const note = el.querySelector('#ageNote');
+      SJ.yearWheel.mount(el, cur, (y) => { const a = new Date().getFullYear() - +y; note.textContent = a < 18 ? 'Тебе меньше 18 лет — дальше понадобится согласие родителя или законного представителя.' : ''; });
+    },
+    actions: { save: () => { SJ.state.profile.birthYear = SJ.current.el._y; SJ.save(); SJ.go('ob-hello'); } },
   });
 
   SJ.route('ob-hello', {
-    render: () => `<div class="glow"></div><div class="flex-screen">${progress(3)}
+    render: () => `<div class="glow"></div><div class="flex-screen">${progress(4)}
       <div style="display:grid;place-items:center;margin-top:10px" class="rise">${A.mascot(0.95, 230)}</div>
       <h1 class="h1 center-t mt16">Рады, что ты здесь, ${E(SJ.firstName())}!</h1>
       <p class="lead center-t mt12">Мы поможем тебе позаботиться о самочувствии. Ответь на несколько вопросов — так мы соберём программу, которая подойдёт именно тебе.</p>
@@ -171,7 +223,7 @@
     render: (args) => {
       const i = +args[0] || 0, q = C.quiz[i], ans = SJ.state.quiz[q.id];
       if (!q) return '';
-      const top = progress(4 + i);
+      const top = progress(5 + i);
       if (q.type === 'single' || q.type === 'multi') {
         const multi = q.type === 'multi', sel = multi ? ans || [] : ans;
         return `<div class="glow soft"></div><div class="flex-screen">${top}<h1 class="h2 mt8">${E(q.title)}</h1>${q.sub ? `<p class="muted mt8">${E(q.sub)}</p>` : ''}
@@ -195,7 +247,7 @@
           <div class="bottom-cta"><button class="btn btn-dark" data-act="cont">Продолжить</button></div></div>`;
       }
       if (q.type === 'features') {
-        const f = [['sparkles', 'Персональная программа', 'Задания на каждый день по твоим целям'], ['wind', 'Больше 50 практик', 'Дыхание, медитации, звуки, аффирмации'], ['chart-no-axes-column', 'Инсайты о настроении', 'Графики и еженедельные обзоры'], ['mind', 'Ассистент ' + CFG.assistantName, 'Выслушает и подскажет практику'], ['life-buoy', 'Первая помощь', 'Быстрые техники для трудных моментов'], ['lock', 'Приватно', 'Данные хранятся только на твоём устройстве']];
+        const f = [['sparkles', 'Персональная программа', 'Задания на каждый день по твоим целям'], ['wind', 'Больше 50 практик', 'Дыхание, медитации, звуки, аффирмации'], ['chart-no-axes-column', 'Инсайты о настроении', 'Графики и еженедельные обзоры'], ['mind', 'Ассистент ' + CFG.assistantName, 'Выслушает и подскажет практику'], ['life-buoy', 'Первая помощь', 'Быстрые техники для трудных моментов'], ['lock', 'Приватно', 'Дневник, заметки и ответы на тесты хранятся только на твоём устройстве']];
         return `<div class="glow"></div><div class="flex-screen">${top}<h1 class="h1 center-t mt8">Что тебя ждёт в ${E(APP)}</h1>
           <div class="card mt24">${f.map((x, k) => `<div class="row ${k ? 'mt16' : ''}">${A.dotIcon(x[0])}<div class="grow"><div class="bold">${x[1]}</div><div class="small muted">${x[2]}</div></div></div>`).join('')}</div>
           <div class="bottom-cta"><button class="btn btn-dark" data-act="cont">Продолжить</button></div></div>`;
@@ -285,19 +337,23 @@
   });
 
   /* ---------- Личный отчёт ---------- */
+  // кривая напряжения: геометрия в пикселях как у остальных графиков, подписи — HTML-плашки единого размера
   const stressCurve = (level) => {
-    const start = level === 'Высокий' ? 18 : level === 'Средний' ? 45 : 70;
-    return `<svg viewBox="0 0 300 150" width="100%"><defs><linearGradient id="scg" x1="0" x2="1"><stop offset="0" stop-color="#E8B9A3"/><stop offset=".55" stop-color="#E9E1D2"/><stop offset="1" stop-color="#B0D382"/></linearGradient></defs>
-      <path d="M10 ${start} C 90 ${start + 10}, 150 110, 290 118 L290 140 L10 140 Z" fill="url(#scg)" opacity=".9"/>
-      <path d="M10 ${start} C 90 ${start + 10}, 150 110, 290 118" fill="none" stroke="#1F1F1F" stroke-width="2.2"/>
-      <circle cx="14" cy="${start + 1}" r="6" fill="#1F1F1F" stroke="#fff" stroke-width="2.5"/><circle cx="284" cy="117.5" r="6" fill="#B0D382" stroke="#1F1F1F" stroke-width="2.5"/>
-      <rect x="24" y="${start - 26}" width="62" height="22" rx="11" fill="#fff"/><text x="55" y="${start - 11}" text-anchor="middle" font-size="11" font-weight="700" fill="#1F1F1F">Сейчас</text>
-      <rect x="178" y="84" width="104" height="22" rx="11" fill="#fff"/><text x="230" y="99" text-anchor="middle" font-size="11" font-weight="700" fill="#1F1F1F">Цель программы</text></svg>`;
+    const W = SJ.chartW(), H = W > 320 ? 160 : 150, k = W / 300;
+    const s = level === 'Высокий' ? 22 : level === 'Средний' ? 48 : 72, gy = H - 34, x0 = 12, x1 = W - 12;
+    const d = `M${x0} ${s} C ${Math.round(90 * k)} ${s + 10}, ${Math.round(150 * k)} ${gy - 8}, ${x1} ${gy}`;
+    const pc = (v, of) => ((v / of) * 100).toFixed(2) + '%';
+    return `<div class="stress-chart"><svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block"><defs><linearGradient id="scg" x1="0" x2="1"><stop offset="0" stop-color="#E8B9A3"/><stop offset=".55" stop-color="#E9E1D2"/><stop offset="1" stop-color="#B0D382"/></linearGradient></defs>
+      <path d="${d} L${x1} ${H - 8} L${x0} ${H - 8} Z" fill="url(#scg)" opacity=".9"/>
+      <path d="${d}" fill="none" stroke="#1F1F1F" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="${x0 + 4}" cy="${s + 1}" r="6" fill="#1F1F1F" stroke="#fff" stroke-width="2.5"/><circle cx="${x1 - 4}" cy="${gy}" r="6" fill="#B0D382" stroke="#1F1F1F" stroke-width="2.5"/></svg>
+      <span class="sc-pill" style="left:${pc(x0 + 16, W)};top:${pc(s - 30, H)}">Сейчас</span>
+      <span class="sc-pill" style="right:${pc(16, W)};top:${pc(gy - 38, H)}">Цель программы</span></div>`;
   };
   SJ.route('ob-report', {
     render: () => {
       const p = SJ.quizProfile();
-      return `<div class="glow"></div>${SJ.topbar({ back: false })}
+      return `<div class="glow"></div>${SJ.topbar({ back: false, right: SJ.langPill() })}
         <p class="muted bold">Личный отчёт для ${E(SJ.firstName())}</p>
         <h1 class="h1 mt8">Как понимать стресс и снижать его уверенно</h1>
         <p class="lead mt12">Мы внимательно изучили твои ответы и собрали программу, которая соответствует твоим целям.</p>
@@ -312,15 +368,76 @@
         <div class="bottom-cta"><button class="btn btn-dark" data-act="start">Начать мою программу</button></div>`;
     },
     actions: {
-      start: async () => {
+      start: () => {
         const p = SJ.quizProfile(), st = SJ.state;
         st.program.goals = p.goals; st.program.startedAt = Date.now(); st.program.id = 'my';
-        st.profileRadar = p.radar; st.stressLevel = p.level;
-        st.onboarded = true; SJ.save(true);
-        SJ.reset('plan');
+        st.profileRadar = p.radar; st.stressLevel = p.level; SJ.save(true);
+        SJ.go('ob-account');
       },
     },
   });
+
+  /* ---------- Профиль клиента: контакт и согласия ---------- */
+  const finishOnboarding = () => { const st = SJ.state; st.onboarded = true; SJ.save(true); SJ.reset('plan'); };
+  SJ.route('ob-account', {
+    render: () => {
+      const st = SJ.state, c = st.client || {}, minor = SJ.isMinor(), type = c.contactType || 'phone';
+      const doc = (path, label) => `<a href="#/${path}" data-act="doc" data-doc="${path}">${label}</a>`;
+      const box = (id, html, req) => `<label class="consent"><input type="checkbox" id="${id}" ${req ? 'data-req' : ''}><span class="cbox">${I('check', 'xs', 3)}</span><span class="small">${html}</span></label>`;
+      const later = st.onboarded;
+      return `<div class="glow soft"></div><div class="flex-screen">${later ? SJ.topbar() : progress(C.quiz.length + 5)}
+        <h1 class="h1 mt8">${later && c.contact ? 'Контакт для связи' : 'Сохраним твой профиль'}</h1>
+        <p class="muted mt8">${minor ? 'Оставь телефон или email родителя (законного представителя). Так мы сможем связаться с ним, если понадобится, и сообщать о важных изменениях сервиса.' : 'Оставь телефон или email — так мы сможем сообщать о важных изменениях сервиса и помочь, если ты потеряешь доступ.'} Дневник, заметки и ответы на тесты остаются только на этом устройстве.</p>
+        <div class="seg mt16" role="tablist"><button class="${type === 'phone' ? 'on' : ''}" data-act="ctype" data-v="phone">Телефон</button><button class="${type === 'email' ? 'on' : ''}" data-act="ctype" data-v="email">Email</button></div>
+        <input class="text-input mt12" id="ct" maxlength="80" ${type === 'phone' ? 'type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 700 000 00 00"' : 'type="email" inputmode="email" autocomplete="email" placeholder="name@example.com"'} value="${E(c.contact || '')}">
+        <div class="consents mt20">
+          ${box('c-docs', `Я прочитал(а) и принимаю документы: ${doc('legal/terms', 'Правила')} и ${doc('legal/privacy', 'Политика конфиденциальности')}`, true)}
+          ${box('c-pd', `Согласен(на) на обработку персональных данных — имя, год рождения, контакт, язык и страна — для работы сервиса и связи со мной (${doc('legal/consent', 'текст согласия')})`, true)}
+          ${minor ? box('c-parent', 'Мой родитель или законный представитель прочитал документы и даёт согласие (или я сам(а) — законный представитель)', true) : ''}
+          ${box('c-news', 'Хочу получать новости и полезные материалы Sen Jurek (по желанию)')}
+        </div>
+        <div class="bottom-cta"><button class="btn btn-dark" id="sv" data-act="save" disabled>${later ? 'Сохранить' : 'Сохранить и начать'}</button>${later ? '' : '<button class="btn btn-ghost mt8" data-act="skip">Продолжить без сохранения</button>'}</div></div>`;
+    },
+    mount(el) {
+      const ct = el.querySelector('#ct'), sv = el.querySelector('#sv');
+      const check = () => { sv.disabled = !(SJ.validContact(el._type || (SJ.state.client || {}).contactType || 'phone', ct.value) && [...el.querySelectorAll('[data-req]')].every((x) => x.checked)); };
+      el.addEventListener('input', check); el.addEventListener('change', check); check();
+    },
+    actions: {
+      ctype: (t) => {
+        const el = SJ.current.el, v = t.dataset.v, ct = el.querySelector('#ct'); el._type = v;
+        t.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === t));
+        if (v === 'phone') { ct.type = 'tel'; ct.inputMode = 'tel'; ct.autocomplete = 'tel'; ct.placeholder = '+7 700 000 00 00'; }
+        else { ct.type = 'email'; ct.inputMode = 'email'; ct.autocomplete = 'email'; ct.placeholder = 'name@example.com'; }
+        ct.value = ''; ct.focus(); ct.dispatchEvent(new Event('input', { bubbles: true }));
+      },
+      doc: (t) => SJ.showLegal(t.dataset.doc.split('/')[1]),
+      save: () => {
+        const el = SJ.current.el, st = SJ.state, type = el._type || (st.client || {}).contactType || 'phone', v = el.querySelector('#ct').value.trim();
+        if (!SJ.validContact(type, v)) return SJ.toast(type === 'phone' ? 'Проверь номер телефона' : 'Проверь адрес email');
+        const now = new Date().toISOString(), minor = SJ.isMinor();
+        st.client = Object.assign(st.client || {}, {
+          id: (st.client && st.client.id) || SJ.uid() + SJ.uid(),
+          token: (st.client && st.client.token) || SJ.uid() + SJ.uid() + SJ.uid(),
+          contactType: type, contact: type === 'phone' ? SJ.normPhone(v) : v.toLowerCase(), contactOwner: minor ? 'parent' : 'self',
+          consents: { docs: SJ.LEGAL_VERSION, docsAt: now, pd: now, parent: minor ? now : '', news: el.querySelector('#c-news').checked ? now : '', ai: st.chatAiConsent || '' },
+          withdrawn: false, dirty: true,
+        });
+        if (st.onboarded) { SJ.save(true); SJ.toast('Профиль сохранён'); SJ.back('account'); } else finishOnboarding();
+        SJ.syncClient && SJ.syncClient();
+      },
+      skip: async () => {
+        const ok = await SJ.confirm({ title: 'Продолжить без сохранения?', text: 'Всё будет работать, но данные останутся только на этом устройстве, и мы не сможем помочь восстановить доступ. Сохранить профиль можно позже в настройках.', ok: 'Продолжить', cancel: 'Назад' });
+        if (ok) finishOnboarding();
+      },
+    },
+  });
+  SJ.validContact = (type, v) => {
+    v = String(v || '').trim();
+    if (type === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+    const d = v.replace(/\D/g, ''); return /^[+\d][\d\s()-]*$/.test(v) && d.length >= 10 && d.length <= 15;
+  };
+  SJ.normPhone = (v) => { let d = String(v).replace(/\D/g, ''); if (d.length === 11 && d[0] === '8') d = '7' + d.slice(1); if (d.length === 10) d = '7' + d; return '+' + d; };
 
   /* ---------- PIN-блокировка ---------- */
   SJ.route('lock', {

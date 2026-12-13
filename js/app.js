@@ -7,6 +7,7 @@
 
   /* ---------- Напоминания ---------- */
   SJ.notify = async (title, body) => {
+    title = SJ.t(title); body = SJ.t(body);
     if (!('Notification' in window) || Notification.permission !== 'granted') { SJ.toast(body); return; }
     const opts = { body, icon: 'assets/icons/icon-192.png', badge: 'assets/icons/icon-192.png', tag: 'sen-jurek' };
     try { const reg = navigator.serviceWorker && (await navigator.serviceWorker.getRegistration()); if (reg) { await reg.showNotification(title, opts); return; } } catch (e) {}
@@ -70,10 +71,15 @@
   SJ.applyTheme();
   SJ.applyIcon();
   SJ.initShake();
-  window.addEventListener('hashchange', () => SJ.render());
-  const h = location.hash.replace(/^#\/?/, '');
-  if (!h) location.replace('#/splash');
-  SJ.render();
-  SJ.scheduleNotifications();
+  const start = () => {
+    window.addEventListener('hashchange', () => SJ.render());
+    const h = location.hash.replace(/^#\/?/, '');
+    if (!h) location.replace('#/splash');
+    SJ.render();
+    SJ.scheduleNotifications();
+    if (SJ.syncClient) SJ.syncClient();
+  };
+  // сначала загружается словарь выбранного языка (для русского — сразу)
+  SJ.i18n.init().then(start, start);
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

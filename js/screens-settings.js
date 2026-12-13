@@ -22,14 +22,14 @@
           ${row('heart', 'Избранное', st.favorites.length + ' ' + SJ.plural(st.favorites.length, ['элемент', 'элемента', 'элементов']), 'favorites')}
         </div>
         <div class="list-title">Аккаунт и приложение</div>
-        <div class="list">${row('user', 'Аккаунт', 'Имя, пол, год рождения', 'account')}${row('globe', 'Язык', 'Русский', 'language')}${row('lock', 'Защита паролем', s.pinEnabled ? 'PIN включён' : 'Выключена', 'pin')}${row('phone', 'Телефоны доверия', CFG.helplines[s.country] ? 'По умолчанию: ' + (CFG.helplines[s.country].flag || '') + ' ' + CFG.helplines[s.country].name : '', 'helplines')}</div>
+        <div class="list">${row('user', 'Аккаунт', 'Имя, год рождения, контакт, согласия', 'account')}${row('globe', 'Язык', `<span translate="no">${SJ.langInfo(SJ.lang()).name}</span>`, 'language')}${row('lock', 'Защита паролем', s.pinEnabled ? 'PIN включён' : 'Выключена', 'pin')}${row('phone', 'Телефоны доверия', CFG.helplines[s.country] ? 'По умолчанию: ' + (CFG.helplines[s.country].flag || '') + ' ' + CFG.helplines[s.country].name : '', 'helplines')}</div>
         <div class="list-title">Данные</div>
         <div class="list">${row('shield-check', 'Безопасность данных', 'Как мы храним твои записи', 'security')}${row('download', 'Экспорт данных', 'Сохранить резервную копию', '', 'data-act="exp"')}${row('upload', 'Импорт данных', 'Восстановить из файла', '', 'data-act="imp"')}</div>
         <input type="file" id="impFile" accept="application/json,.json" class="hidden">
         <div class="list-title">О нас</div>
         <div class="list">${row('heart', 'Подробнее о ' + E(APP), '', 'about')}${row('share', 'Поделиться ' + E(APP) + ' с друзьями', '', '', 'data-act="shareApp"')}${CFG.instagram ? row('users', 'Мы в Instagram', '', '', 'data-act="insta"') : ''}${CFG.supportEmail ? row('mail', 'Написать нам', E(CFG.supportEmail), '', 'data-act="mail"') : ''}</div>
         <div class="list-title">Правовая информация</div>
-        <div class="list">${row('file-text', 'Правила и условия', '', 'legal/terms')}${row('shield-check', 'Политика конфиденциальности', '', 'legal/privacy')}</div>
+        <div class="list">${row('file-text', 'Правила и условия', '', 'legal/terms')}${row('shield-check', 'Политика конфиденциальности', '', 'legal/privacy')}${row('file-text', 'Согласие на обработку персональных данных', '', 'legal/consent')}</div>
         <div class="list mt24"><button class="item danger" data-act="wipe"><span class="ic" style="background:#F6E1DB;color:var(--danger)">${I('trash-2', 'sm')}</span><span class="label">Удалить все данные</span></button></div>
         <div class="center-t mt32 faint small">${A.wordmark(22)}<div class="mt8">Версия ${SJ.version}</div></div>`;
     },
@@ -47,8 +47,12 @@
       insta: () => window.open(CFG.instagram, '_blank'),
       mail: () => (location.href = 'mailto:' + CFG.supportEmail),
       wipe: async () => {
-        if (!(await SJ.confirm({ title: 'Удалить все данные?', text: 'Все записи, отметки настроения и настройки будут удалены с этого устройства. Это действие нельзя отменить. Перед удалением можно сделать экспорт.', ok: 'Удалить навсегда' }))) return;
-        await SJ.resetAll(); SJ._unlocked = false; SJ.applyTheme(); SJ.applyIcon(); SJ.reset('splash');
+        const srv = SJ.state.client && SJ.state.client.syncedAt;
+        if (!(await SJ.confirm({ title: 'Удалить все данные?', text: 'Все записи, отметки настроения и настройки будут удалены с этого устройства.' + (srv ? ' Профиль в базе Sen Jurek тоже будет удалён, а согласие — отозвано.' : '') + ' Это действие нельзя отменить. Перед удалением можно сделать экспорт.', ok: 'Удалить навсегда' }))) return;
+        if (srv && !(await SJ.deleteClient())) return SJ.toast('Не удалось удалить профиль с сервера: нет связи. Попробуй позже.');
+        const lang = SJ.lang();
+        await SJ.resetAll(); SJ.state.settings.lang = lang; SJ.state.settings.langChosen = true; SJ.save(true);
+        SJ._unlocked = false; SJ.applyTheme(); SJ.applyIcon(); SJ.reset('splash');
       },
     },
   });
@@ -57,7 +61,7 @@
   const AVATARS = ['🌿', '🦊', '🐻', '🐼', '🦉', '🐢', '🐱', '🐶', '🌸', '🌻', '🍀', '⭐', '🌙', '🔥', '🐝', '🦋'];
   SJ.route('account', {
     render: () => {
-      const p = SJ.state.profile;
+      const p = SJ.state.profile, c = SJ.state.client || {};
       return `${SJ.topbar()}<h1 class="h1">Аккаунт</h1>
         <div style="display:grid;place-items:center" class="mt24"><button data-act="ava" style="position:relative">${SJ.avatarHTML('xl')}<span style="position:absolute;right:0;bottom:0;width:30px;height:30px;border-radius:50%;background:#1F1F1F;color:var(--brand);display:grid;place-items:center">${I('pencil', 'xs', 2.4)}</span></button></div>
         <div class="list mt24">
@@ -65,9 +69,20 @@
           <button class="item" data-go="edit-gender"><span class="label"><span class="sub">Как ты себя идентифицируешь?</span>${E((GENDERS.find((g) => g[0] === p.gender) || [0, 'Не указано'])[1])}</span>${I('chevron-right', 'sm')}</button>
           <button class="item" data-go="edit-birth"><span class="label"><span class="sub">Год рождения</span>${E(p.birthYear || 'Не указан')}</span>${I('chevron-right', 'sm')}</button>
         </div>
-        <div class="notice mt24">${I('shield-check', 'sm')}<span class="small">Аккаунт хранится только на этом устройстве. Чтобы перенести данные на другое устройство, используй экспорт и импорт в профиле.</span></div>`;
+        <div class="list-title">Профиль в базе Sen Jurek</div>
+        <div class="list">
+          <button class="item" data-go="ob-account"><span class="label"><span class="sub">${c.contactOwner === 'parent' ? 'Контакт законного представителя' : 'Телефон или email'}</span><span translate="no">${E(c.contact || '')}</span>${c.contact ? '' : 'Не сохранён'}</span>${I('chevron-right', 'sm')}</button>
+          ${c.id ? `<button class="item" data-go="consents"><span class="label"><span class="sub">Документы и согласия</span>Согласия</span>${I('chevron-right', 'sm')}</button>` : ''}
+          ${c.id ? `<button class="item danger" data-act="delSrv"><span class="label">Удалить профиль с сервера<span class="sub">Отозвать согласие. Записи на устройстве останутся</span></span></button>` : ''}
+        </div>
+        ${c.id && !c.syncedAt && c.lastError ? `<div class="notice mt16">${I('cloud', 'sm')}<span class="small">Профиль пока сохранён только на устройстве и будет отправлен в базу, как только она станет доступна.</span></div>` : ''}
+        <div class="notice mt24">${I('shield-check', 'sm')}<span class="small">В базе хранятся только имя, год рождения, контакт, язык и сведения о согласиях. Дневник, настроение и ответы на тесты остаются на этом устройстве — перенести их можно через экспорт и импорт в профиле.</span></div>`;
     },
     actions: {
+      delSrv: async () => {
+        if (!(await SJ.confirm({ title: 'Удалить профиль с сервера?', text: 'Имя, год рождения, контакт и сведения о согласиях будут удалены из базы Sen Jurek, а согласие на обработку персональных данных — отозвано. Записи на этом устройстве останутся.', ok: 'Удалить' }))) return;
+        if (await SJ.deleteClient()) { SJ.toast('Профиль удалён с сервера'); SJ.refresh(); }
+      },
       ava: () => SJ.sheet(`<h3 class="h3">Выбери аватар</h3><div class="pick-grid mt16" style="grid-template-columns:repeat(4,1fr)"><button class="pick" data-act="set" data-a="" style="min-height:70px">${E((SJ.state.profile.name || '?').slice(0, 1).toUpperCase())}<span class="xs faint">Буква</span></button>${AVATARS.map((a) => `<button class="pick ${SJ.state.profile.avatar === a ? 'sel' : ''}" data-act="set" data-a="${a}" style="min-height:70px"><span class="emo">${a}</span></button>`).join('')}</div>`,
         { set: (t, e, close) => { SJ.state.profile.avatar = t.dataset.a; SJ.save(); close(); SJ.refresh(); } }),
     },
@@ -87,30 +102,53 @@
     actions: { pick: (t) => { SJ.current.el._v = t.dataset.v; t.parentElement.querySelectorAll('.option').forEach((o) => o.classList.toggle('sel', o === t)); }, save: () => { SJ.state.profile.gender = SJ.current.el._v || ''; SJ.save(); SJ.back(); } },
   });
   SJ.route('edit-birth', {
+    render: () => `<div class="flex-screen">${SJ.topbar()}<h1 class="h1">Укажи год рождения</h1><p class="muted mt8">Это поможет сделать советы точнее и правильно оформить согласия.</p>
+        <div class="mt24">${SJ.yearWheel.html()}</div>
+        <div class="bottom-cta"><button class="btn btn-dark" data-act="save">Сохранить</button></div></div>`,
+    mount(el) { SJ.yearWheel.mount(el, +SJ.state.profile.birthYear || new Date().getFullYear() - 25); },
+    actions: {
+      save: async () => {
+        const st = SJ.state, y = SJ.current.el._y, wasMinor = SJ.isMinor();
+        st.profile.birthYear = y; SJ.save();
+        if (SJ.isMinor() && !wasMinor && st.client && st.client.id && !(st.client.consents || {}).parent) {
+          SJ.toast('Для младше 18 лет нужно согласие законного представителя'); return SJ.go('ob-account');
+        }
+        SJ.back();
+      },
+    },
+  });
+
+  /* ---------- Согласия ---------- */
+  SJ.route('consents', {
     render: () => {
-      const y = new Date().getFullYear(), years = []; for (let i = y - 12; i >= y - 90; i--) years.push(i);
-      return `<div class="flex-screen">${SJ.topbar()}<h1 class="h1">Укажи год рождения</h1><p class="muted mt8">Это поможет сделать советы точнее.</p>
-        <div style="position:relative;height:250px;margin-top:30px"><div style="position:absolute;left:0;right:0;top:100px;height:50px;border-top:1.5px solid var(--line-2);border-bottom:1.5px solid var(--line-2);pointer-events:none"></div>
-        <div id="wheel" style="height:250px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;padding:100px 0;text-align:center">${years.map((v) => `<div style="height:50px;line-height:50px;scroll-snap-align:center;font-size:24px;font-weight:800;color:var(--ink-3)" data-y="${v}">${v}</div>`).join('')}</div></div>
-        <div class="bottom-cta"><button class="btn btn-dark" data-act="save">Сохранить</button></div></div>`;
+      const c = (SJ.state.client || {}).consents || {}, ai = SJ.state.chatAiConsent, d = (v) => (v ? SJ.fmtDateY(v) : '');
+      const item = (title, sub, right) => `<div class="item"><span class="label">${title}<span class="sub">${sub}</span></span>${right || ''}</div>`;
+      return `${SJ.topbar()}<h1 class="h1">Согласия</h1><p class="muted mt8 small">Здесь видно, на что ты дал(а) согласие и когда. Отозвать согласие можно в любой момент.</p>
+        <div class="list mt20">
+          ${item('Правила и Политика конфиденциальности', c.docs ? `Принято: ${d(c.docsAt || c.pd)} · редакция ${E(c.docs)}` : 'Не дано', `<button class="link bold" data-act="doc" data-doc="terms">Открыть</button>`)}
+          ${item('Обработка персональных данных', c.pd ? `Дано: ${d(c.pd)}` : 'Не дано', `<button class="link bold" data-act="doc" data-doc="consent">Открыть</button>`)}
+          ${c.parent ? item('Согласие законного представителя', `Дано: ${d(c.parent)}`) : ''}
+          <div class="item"><span class="label">Новости и полезные материалы<span class="sub">${c.news ? `Дано: ${d(c.news)}` : 'Не дано'}</span></span>${SJ.switchHTML('news', !!c.news)}</div>
+          ${SJ.aiAvailable() ? `<div class="item"><span class="label">Чат с ассистентом на основе ИИ<span class="sub">${ai ? `Дано: ${d(ai)} · передача сообщений в Google` : 'Не дано'}</span></span>${ai ? `<button class="link bold" data-act="aiOff">Отозвать</button>` : `<button class="link bold" data-act="aiOn">Включить</button>`}</div>` : ''}
+        </div>
+        <p class="small muted mt16">Чтобы отозвать согласие на обработку персональных данных полностью, удали профиль с сервера в разделе «Аккаунт».</p>`;
     },
-    mount(el) {
-      const w = el.querySelector('#wheel'), items = [...w.children];
-      const cur = +SJ.state.profile.birthYear || new Date().getFullYear() - 25;
-      const idx = Math.max(0, items.findIndex((x) => +x.dataset.y === cur));
-      w.scrollTop = idx * 50;
-      const paint = () => { const i = Math.round(w.scrollTop / 50); items.forEach((x, k) => { x.style.color = k === i ? 'var(--ink)' : 'var(--ink-3)'; x.style.fontSize = k === i ? '30px' : '22px'; }); el._y = items[i] && items[i].dataset.y; };
-      w.addEventListener('scroll', paint, { passive: true }); paint();
+    actions: {
+      doc: (t) => SJ.showLegal(t.dataset.doc),
+      news: (t) => { const c = SJ.state.client; c.consents.news = t.checked ? new Date().toISOString() : ''; SJ.save(); SJ.refresh(); },
+      aiOff: async () => {
+        if (!(await SJ.confirm({ title: 'Отозвать согласие на чат с ИИ?', text: 'Сообщения больше не будут передаваться в Google. Ассистент будет отвечать по встроенным сценариям поддержки.', ok: 'Отозвать' }))) return;
+        const st = SJ.state; st.chatAiConsent = ''; st.chatAiDeclined = true; if (st.client && st.client.consents) st.client.consents.ai = ''; SJ.save(); SJ.refresh();
+      },
+      aiOn: () => { SJ.state.chatAiDeclined = false; SJ.save(); SJ.go('chat'); },
     },
-    actions: { save: () => { SJ.state.profile.birthYear = SJ.current.el._y; SJ.save(); SJ.back(); } },
   });
 
   /* ---------- Язык ---------- */
   SJ.route('language', {
-    render: () => `${SJ.topbar()}<h1 class="h1">Выбрать язык</h1>
-      <div class="list mt24">${[['ru', '🇷🇺', 'Русский', 1], ['kk', '🇰🇿', 'Қазақша'], ['ky', '🇰🇬', 'Кыргызча'], ['uz', '🇺🇿', 'Oʻzbekcha'], ['en', '🇬🇧', 'English']].map((l) => `<button class="item" data-act="pick" data-v="${l[0]}" ${l[3] ? '' : 'style="opacity:.55"'}><span style="font-size:24px">${l[1]}</span><span class="label">${l[2]}</span>${l[3] ? `<span style="color:var(--brand-deep)">${I('circle-check')}</span>` : '<span class="tag">Скоро</span>'}</button>`).join('')}</div>
-      <p class="small muted mt16">Сейчас приложение доступно на русском. Другие языки появятся в следующих версиях.</p>`,
-    actions: { pick: (t) => { if (t.dataset.v !== 'ru') SJ.toast('Этот язык появится в следующей версии'); } },
+    render: () => `${SJ.topbar()}<h1 class="h1">Выбрать язык</h1><p class="muted mt8">Язык интерфейса, напоминаний и ответов ассистента.</p>
+      <div class="mt24">${SJ.langOptions(SJ.lang(), 'pick')}</div>`,
+    actions: { pick: async (t) => { if (t.dataset.lang !== SJ.lang()) { await SJ.i18n.set(t.dataset.lang); SJ.toast(SJ.t('Язык изменён')); } } },
   });
 
   /* ---------- Тема ---------- */
@@ -225,14 +263,10 @@
     render: () => `${SJ.topbar()}<div style="display:grid;place-items:center" class="mt16">${A.appIcon(SJ.state.settings.icon, 96)}</div><h1 class="h1 center-t mt16">${E(APP)}</h1><p class="center-t faint small mt4">Версия ${SJ.version}</p>
       <div class="card mt24"><p>${E(APP)} помогает замечать своё состояние и бережно с ним работать: отмечать настроение, вести умный дневник, дышать, медитировать, слушать спокойные звуки и находить поддержку.</p><p class="mt12">Мы верим, что забота о себе начинается с маленьких шагов — пары минут в день.</p></div>
       <div class="card mt12"><b>Важно</b><p class="small muted mt8">${E(APP)} не является медицинским изделием и не заменяет консультацию врача, психолога или психотерапевта. Если тебе очень тяжело или есть мысли о причинении себе вреда — обратись за помощью прямо сейчас.</p><button class="btn btn-dark md mt12" data-go="helplines">Телефоны доверия</button></div>
-      <div class="card mt12"><b>Благодарности</b><p class="small muted mt8">Шрифт Manrope (SIL Open Font License). Иконки Lucide (ISC License).</p></div>`,
+      <div class="card mt12"><b>Благодарности</b><p class="small muted mt8">Шрифт Manrope (SIL Open Font License). Иконки Lucide (ISC License). Шрифт Onest (SIL Open Font License).</p></div>`,
   });
-  const LEGAL = {
-    terms: ['Правила и условия', `<p><b>Это шаблон.</b> Замените текст на юридически проверенную версию перед публикацией сервиса.</p><h3>1. О сервисе</h3><p>${E(APP)} — приложение для поддержки психологического благополучия: трекер настроения, дневник, дыхательные упражнения, медитации, тесты для самопроверки и материалы для чтения.</p><h3>2. Не медицинская помощь</h3><p>Сервис не ставит диагнозы и не заменяет консультацию специалиста. Результаты тестов носят информационный характер. В экстренной ситуации звоните в службу 112 или на телефон доверия.</p><h3>3. Ответственность пользователя</h3><p>Пользователь самостоятельно принимает решения о своём здоровье и использует практики, ориентируясь на собственное самочувствие.</p><h3>4. Ассистент</h3><p>Чат-ассистент отвечает с помощью искусственного интеллекта (Google Gemini). Он не является живым специалистом и может ошибаться. Без связи с сервером ассистент отвечает по заранее заданным сценариям поддержки.</p><h3>5. Изменения</h3><p>Мы можем обновлять эти правила. Актуальная версия всегда доступна в приложении.</p>`],
-    privacy: ['Политика конфиденциальности', `<p><b>Это шаблон.</b> Замените текст на юридически проверенную версию перед публикацией сервиса.</p><h3>Где хранятся данные</h3><p>Все записи — настроение, дневник, заметки, фото, голосовые заметки, результаты тестов и настройки — хранятся только в браузере на вашем устройстве. Мы не отправляем их на сервер.</p><h3>Чат с ассистентом</h3><p>Чтобы ассистент мог ответить, текст ваших сообщений в чате и имя из профиля передаются через сервер Sen Jurek в Google Gemini. Сервер не сохраняет переписку. История чата хранится в браузере на вашем устройстве. Не пишите в чат пароли, номера документов и банковских карт.</p><h3>Резервные копии</h3><p>Вы можете экспортировать данные в файл и восстановить их на другом устройстве. Храните этот файл в надёжном месте.</p><h3>Удаление</h3><p>Удалить все данные можно в профиле: «Удалить все данные». Также данные удаляются при очистке данных сайта в браузере.</p><h3>Разрешения</h3><p>Микрофон и камера используются только для записей в дневнике и только по вашему действию. Уведомления — только для напоминаний, которые вы включили.</p>`],
-  };
   SJ.route('legal', {
     cls: 'white',
-    render: (a) => { const d = LEGAL[a[0]] || LEGAL.terms; return `${SJ.topbar({ title: d[0] })}<div class="article-body mt8">${d[1]}</div>`; },
+    render: (a) => { const d = SJ.legalDoc(a[0], SJ.lang()); return `${SJ.topbar({ title: d[0] })}<div class="article-body legal mt8" translate="no">${d[1]}</div>`; },
   });
 })();

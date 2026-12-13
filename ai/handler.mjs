@@ -36,7 +36,8 @@ function rateOk(ip, env) {
 function systemPrompt(ctx = {}) {
   const name = String(ctx.name || '').trim().slice(0, 40);
   const phones = (Array.isArray(ctx.helplines) ? ctx.helplines : []).slice(0, 3).map((p) => String(p).slice(0, 120));
-  return PROMPT.replaceAll('{name}', name || 'не указано').replaceAll('{helplines}', phones.join('; ') || 'единый экстренный номер 112');
+  const lang = { kk: 'казахский', ru: 'русский', en: 'английский' }[ctx.lang] || 'русский';
+  return PROMPT.replaceAll('{name}', name || 'не указано').replaceAll('{helplines}', phones.join('; ') || 'единый экстренный номер 112').replaceAll('{lang}', lang);
 }
 
 function cleanMessages(raw) {

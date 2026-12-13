@@ -107,16 +107,18 @@
   AU.pickVoice = () => {
     if (!('speechSynthesis' in window)) return null;
     const vs = speechSynthesis.getVoices();
-    return (AU.voice = vs.find((v) => /^ru/i.test(v.lang) && /google|natural|online/i.test(v.name)) || vs.find((v) => /^ru/i.test(v.lang)) || null);
+    const l = SJ.lang ? SJ.lang() : 'ru', re = new RegExp('^' + l, 'i');
+    AU.voiceLang = l;
+    return (AU.voice = vs.find((v) => re.test(v.lang) && /google|natural|online/i.test(v.name)) || vs.find((v) => re.test(v.lang)) || null);
   };
   if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = AU.pickVoice;
   AU.say = (text) => {
     if (!SJ.state.settings.voice || !('speechSynthesis' in window)) return false;
-    const v = AU.voice || AU.pickVoice(); if (!v) return false;
+    const v = (AU.voice && AU.voiceLang === SJ.lang() ? AU.voice : AU.pickVoice()); if (!v) return false;
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 0.88; u.pitch = 0.95; u.volume = 0.95;
+    const u = new SpeechSynthesisUtterance(SJ.t ? SJ.t(text) : text); u.voice = v; u.lang = v.lang; u.rate = 0.88; u.pitch = 0.95; u.volume = 0.95;
     speechSynthesis.speak(u); return true;
   };
   AU.hush = () => { try { speechSynthesis.cancel(); } catch (e) {} };
-  AU.hasVoice = () => !!(AU.voice || AU.pickVoice());
+  AU.hasVoice = () => !!(AU.voice && AU.voiceLang === SJ.lang() ? AU.voice : AU.pickVoice());
 })();
