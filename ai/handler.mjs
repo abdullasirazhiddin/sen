@@ -8,7 +8,9 @@
 import PROMPT from './prompt.mjs';
 
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
-const DEFAULT_MODELS = 'gemini-3.8-flash,gemini-flash-latest,gemini-2.5-flash';
+// Проверено замером: gemini-3.6-flash с минимальными «размышлениями» отвечает за 2–3 секунды и так же полно,
+// как с размышлениями по умолчанию (там — около 50 секунд).
+const DEFAULT_MODELS = 'gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.8-flash';
 const LIMITS = { body: 64 * 1024, messages: 20, chars: 2000 };
 
 const hits = new Map();
@@ -48,13 +50,14 @@ function cleanMessages(raw) {
   return out;
 }
 
-// Глубина «размышлений» модели перед ответом. По умолчанию — как решит сама модель: ответы полнее и точнее.
-// Чтобы отвечала быстрее, но проще, задайте на хостинге GEMINI_THINKING=low (или minimal / medium / high).
-function thinkingFor(model, env) {
-  const level = String(env.GEMINI_THINKING || '').trim().toUpperCase();
-  if (!level || level === 'DEFAULT') return null;
-  if (/^gemini-[12]\./.test(model)) return { thinkingBudget: level === 'MINIMAL' || level === 'LOW' ? 0 : -1 };
-  return { thinkingLevel: level };
+// Глубина «размышлений» модели перед ответом: по умолчанию MINIMAL — быстро и полно.
+// GEMINI_THINKING=low / medium / high — глубже, но дольше; default — как решит модель (может занять до минуты).
+// Если модель не знает выбранный уровень, пробуем LOW, затем без настройки.
+function thinkingChain(model, env) {
+  const level = String(env.GEMINI_THINKING || 'minimal').trim().toUpperCase();
+  if (level === 'DEFAULT') return [null];
+  if (/^gemini-[12]\./.test(model)) return [{ thinkingBudget: level === 'MINIMAL' || level === 'LOW' ? 0 : -1 }, null];
+  return [{ thinkingLevel: level }, ...(level === 'MINIMAL' ? [{ thinkingLevel: 'LOW' }] : []), null];
 }
 
 async function geminiError(r) {
@@ -69,9 +72,10 @@ async function openStream(env, payload) {
   const base = String(env.GEMINI_API_BASE || API_BASE).replace(/\/$/, '');
   let last = { status: 502, message: 'Нет доступной модели' };
   for (const model of models) {
-    const thinking = thinkingFor(model, env);
-    for (const withThinking of thinking ? [true, false] : [false]) {
-      const body = withThinking ? { ...payload, generationConfig: { ...payload.generationConfig, thinkingConfig: thinking } } : payload;
+    const chain = thinkingChain(model, env);
+    for (let k = 0; k < chain.length; k++) {
+      const thinking = chain[k];
+      const body = thinking ? { ...payload, generationConfig: { ...payload.generationConfig, thinkingConfig: thinking } } : payload;
       const r = await fetch(`${base}/models/${model}:streamGenerateContent?alt=sse`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
@@ -79,8 +83,8 @@ async function openStream(env, payload) {
       });
       if (r.ok) { workingModel = model; return r; }
       last = await geminiError(r);
-      // модель не поддерживает настройку размышлений — повторяем без неё
-      if (withThinking && r.status === 400 && /think/i.test(last.message)) continue;
+      // модель не поддерживает этот уровень размышлений — пробуем следующий вариант
+      if (thinking && k < chain.length - 1 && r.status === 400 && /think/i.test(last.message)) continue;
       break;
     }
     const modelMissing = last.status === 404 || (last.status === 400 && /model/i.test(last.message));
