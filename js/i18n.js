@@ -27,21 +27,6 @@
     return SJ.LANGS.some((x) => x.id === l) ? l : 'ru';
   };
 
-  /* ---------- круглые флаги (SVG: эмодзи-флаги не отображаются в Windows) ---------- */
-  let fid = 0;
-  SJ.flag = (id, size = 22) => {
-    const k = 'fl' + ++fid, c = `<clipPath id="${k}"><circle cx="15" cy="15" r="15"/></clipPath>`;
-    let g = '';
-    if (id === 'ru') g = '<rect width="30" height="10" fill="#fff"/><rect y="10" width="30" height="10" fill="#0039A6"/><rect y="20" width="30" height="10" fill="#D52B1E"/>';
-    else if (id === 'en') g = '<rect width="30" height="30" fill="#012169"/><path d="M-6 0 36 30M36 0-6 30" stroke="#fff" stroke-width="6"/><path d="M-6 0 36 30M36 0-6 30" stroke="#C8102E" stroke-width="2.4"/><path d="M15 0v30M0 15h30" stroke="#fff" stroke-width="9"/><path d="M15 0v30M0 15h30" stroke="#C8102E" stroke-width="5"/>';
-    else {
-      let rays = '';
-      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, x1 = 16 + Math.cos(a) * 5.6, y1 = 12.5 + Math.sin(a) * 5.6, x2 = 16 + Math.cos(a) * 7.4, y2 = 12.5 + Math.sin(a) * 7.4; rays += `M${x1.toFixed(2)} ${y1.toFixed(2)}L${x2.toFixed(2)} ${y2.toFixed(2)}`; }
-      g = `<rect width="30" height="30" fill="#00AFCA"/><circle cx="16" cy="12.5" r="4.4" fill="#FEC50C"/><path d="${rays}" stroke="#FEC50C" stroke-width="1.2" stroke-linecap="round"/><path d="M9.5 21.2c2.2 1.7 4.4 2.2 6.5 2.2s4.3-.5 6.5-2.2" stroke="#FEC50C" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M5 4v22" stroke="#FEC50C" stroke-width="1.3" stroke-dasharray="1.6 1.2"/>`;
-    }
-    return `<svg class="flag" viewBox="0 0 30 30" width="${size}" height="${size}" aria-hidden="true"><defs>${c}</defs><g clip-path="url(#${k})">${g}</g><circle cx="15" cy="15" r="14.5" fill="none" stroke="rgba(0,0,0,.12)"/></svg>`;
-  };
-
   /* ---------- язык браузера ---------- */
   SJ.detectLang = () => {
     const list = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'ru']).map((x) => String(x).toLowerCase().split(/[-_]/)[0]);
@@ -288,14 +273,14 @@
   };
 
   /* ---------- выбор языка: список и временная плашка ---------- */
-  SJ.langOptions = (cur, act = 'lang') => `<div class="lang-list">${SJ.LANGS.map((l) => `<button class="lang-opt ${l.id === cur ? 'sel' : ''}" data-act="${act}" data-lang="${l.id}" translate="no">${SJ.flag(l.id, 34)}<span class="grow"><b>${l.name}</b><span class="lang-code">${l.code}</span></span><span class="lang-check">${SJ.icon ? SJ.icon('check', 'xs', 3) : '✓'}</span></button>`).join('')}</div>`;
+  SJ.langOptions = (cur, act = 'lang') => `<div class="lang-list">${SJ.LANGS.map((l) => `<button class="lang-opt ${l.id === cur ? 'sel' : ''}" data-act="${act}" data-lang="${l.id}" translate="no"><span class="lang-badge">${l.code}</span><span class="grow"><b>${l.name}</b></span><span class="lang-check">${SJ.icon ? SJ.icon('check', 'xs', 3) : '✓'}</span></button>`).join('')}</div>`;
   SJ.langSheet = () => SJ.sheet(`<h3 class="h3">Язык приложения</h3><p class="small muted mt8">Сменить язык можно в любой момент в настройках.</p><div class="mt16">${SJ.langOptions(SJ.lang(), 'pickLang')}</div>`,
     { pickLang: async (t, e, close) => { close(); await SJ.i18n.set(t.dataset.lang); } });
-  /* плашка «🌐 [флаг] KZ» в правом верхнем углу — только во время первого знакомства */
+  /* плашка «🌐 KZ» в правом верхнем углу — только во время первого знакомства */
   SJ.langPill = (inline) => {
     if (SJ.state.onboarded) return inline ? '' : '<span style="width:44px"></span>';
     const l = SJ.langInfo(SJ.lang());
-    const pill = `<button class="lang-pill ${inline ? 'inline' : ''}" aria-label="Язык: ${l.name}" translate="no">${SJ.icon ? SJ.icon('globe', 'xs', 2) : ''}${SJ.flag(l.id, 18)}<b>${l.code}</b></button>`;
+    const pill = `<button class="lang-pill ${inline ? 'inline' : ''}" aria-label="Язык: ${l.name}" translate="no">${SJ.icon ? SJ.icon('globe', 'xs', 2) : ''}<b>${l.code}</b></button>`;
     return inline ? pill : `<span class="lp-slot">${pill}</span>`;
   };
   // нажатие на плашку работает на любом экране

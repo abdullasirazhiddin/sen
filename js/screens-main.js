@@ -236,8 +236,8 @@
         const iv = setInterval(() => { if (SJ.today() !== day0) { clearInterval(iv); SJ.refresh(); return; } cd.textContent = SJ.untilTomorrow(); }, 1000);
         SJ.onLeave(() => clearInterval(iv));
       }
-      const needIntro = st.tips.home < 3 || !st.settings.notif.asked || !st.seen.geoAsked;
-      if (!needIntro) { runHero(el, !SJ._heroPlayed, !st.seen.welcomed && (st.seen.welcomed = 1, SJ.save(), true)); return; }
+      const needIntro = st.tips.home < 3;
+      if (!needIntro) { runHero(el, !SJ._heroPlayed, !st.seen.welcomed && (st.seen.welcomed = 1, SJ.save(), true)); setTimeout(() => SJ.current.el === el && SJ.notifNudge(), 4500); return; }
       if (SJ._introOn) return;
       // первый вход: сначала обучение и разрешения, потом анимация приветствия
       SJ._introOn = true; let left = false;
@@ -246,13 +246,13 @@
         await new Promise((r) => setTimeout(r, 500));
         if (left) { SJ._introOn = false; return; }
         if (st.tips.home < 3) { await SJ.coach(COACH); st.tips.home = 9; SJ.save(); }
-        if (!left && !st.settings.notif.asked) await SJ.askNotifications();
-        if (!left && !st.seen.geoAsked) await SJ.askGeo();
         SJ._introOn = false;
         if (left || SJ.current.el !== el) return;
         el.scrollTo({ top: 0, behavior: 'smooth' });
         const welcome = !st.seen.welcomed; st.seen.welcomed = 1; SJ.save();
         runHero(el, true, welcome);
+        // мягкое напоминание про уведомления — после приветствия, без отдельного экрана
+        setTimeout(() => SJ.current.el === el && SJ.notifNudge(), 6000);
       })();
     },
     actions: { ...tabActs },
@@ -410,15 +410,60 @@
     { id: 'focus', title: 'Организуй свои приоритеты', pal: 'olive', items: [['notebook', 'Разгрузи голову в блокнот', 'note-edit/new'], ['flower-2', 'Фокус на работе', 'meditation/work'], ['wind', 'Квадратное дыхание', 'breath/box'], ['newspaper', 'Утренний ритуал', 'article/morning'], ['headphones', 'Кафе для концентрации', 'sounds?play=cafe'], ['flag', 'Сегодняшний челлендж', 'challenges']] },
     { id: 'stress', title: 'Чувствуешь стресс?', pal: 'mint', items: [['wind', 'Отпустить заботы', 'breath/release'], ['life-buoy', 'Первая помощь при стрессе', 'firstaid/stress'], ['message-circle', 'Аффирмации о спокойствии', 'affirm/stress'], ['headphones', 'Шум леса', 'sounds?play=forest'], ['flower-2', 'Когда тревожно', 'meditation/anxiety'], ['newspaper', 'Дыхание против стресса', 'article/breath3']] },
   ];
+  /* «Изучить»: плитки 4 в ряд (телефон) / 6 в ряд (планшет, компьютер) по одной сетке,
+     «Для тебя сейчас» и «Обнаружить» — ленты карточек со следующей карточкой «на подходе». */
+  const exTile = (ic, label, go) => `<button class="ex-tile" data-go="${go}"><span class="sq">${SJ.toolIcon(ic, 36)}</span><span class="tl">${label}</span></button>`;
+  const DISC = [['med', 'Зачем нужны медитации?', 'meditation'], ['breath', 'Зачем дыхательные упражнения?', 'breathing'], ['journal', 'Зачем вести умный дневник?', 'journal'], ['tests', 'Как устроены тесты?', 'tests']];
+  /* подписи под плитками — в одну строку. Длинные слегка уменьшаются (до 11 px, одно длинное слово — до 10 px),
+     а если и так не влезают — аккуратно переносятся на вторую строку */
+  SJ.fitLabels = (root) => {
+    root.querySelectorAll('.ex-tile .tl').forEach((t) => {
+      t.style.fontSize = ''; t.classList.remove('wrap');
+      const min = /\s/.test(t.textContent.trim()) ? 11 : 10;
+      let fs = parseFloat(getComputedStyle(t).fontSize) || 13;
+      while (t.scrollWidth > t.clientWidth + 1 && fs > min) { fs -= 0.5; t.style.fontSize = fs + 'px'; }
+      if (t.scrollWidth > t.clientWidth + 1) { t.style.fontSize = ''; t.classList.add('wrap'); }
+    });
+    // заголовки карточек: длинное слово (часто в казахском) не рвём посередине, а чуть уменьшаем шрифт
+    root.querySelectorAll('.ex-col .meta b, .ex-disc-b b').forEach((t) => {
+      t.style.fontSize = ''; t.classList.add('nobr');
+      let fs = parseFloat(getComputedStyle(t).fontSize) || 15;
+      while (t.scrollWidth > t.clientWidth && fs > 12) { fs -= 0.5; t.style.fontSize = fs + 'px'; }
+      t.classList.remove('nobr');
+    });
+  };
   SJ.route('explore', {
     tab: 'explore',
-    render: () => `<div class="glow soft"></div><div class="row between" style="height:64px"><h1 class="h1">Изучить</h1><button class="icon-btn filled" data-go="favorites" aria-label="Избранное">${I('heart')}</button></div>
-      <div class="section-title">Саморефлексия</div><div class="tool-grid">${tool('mood', 'Трекер настроения', 'mood')}${tool('journal', 'Умный дневник', 'journal')}${tool('notebook', 'Блокнот', 'notes')}${tool('tests', 'Тесты', 'tests')}</div>
-      <div class="section-title">Упражнения</div><div class="tool-grid">${tool('breathing', 'Дыхание', 'breathing')}${tool('affirmations', 'Аффирмации', 'affirmations')}${tool('quotes', 'Цитаты', 'quotes')}${tool('challenges', 'Челленджи', 'challenges')}${tool('meditation', 'Медитации', 'meditations')}${tool('sounds', 'Звуки', 'sounds')}</div>
-      <div class="section-title">Для тебя сейчас</div><div class="hscroll align-row">${C.collections.map((c) => `<button class="collection" data-go="collection/${c.id}"><div class="art" style="background:linear-gradient(140deg,var(--brand-soft),var(--sand))">${A.blob(c.id + 'c', c.pal, 100)}</div><div class="meta"><b>${E(c.title)}</b><span>${c.items.length} практик</span></div></button>`).join('')}</div>
-      <div class="section-title">Обнаружить</div><div class="hscroll align-row">${[['med', 'Зачем нужны медитации?', 'meditation'], ['breath', 'Зачем дыхательные упражнения?', 'breathing'], ['journal', 'Зачем вести умный дневник?', 'journal'], ['tests', 'Как устроены тесты?', 'tests']].map((x) => `<button class="card disc-card" data-act="disc" data-k="${x[0]}">${SJ.toolIcon(x[2], 44)}<div class="bold mt16" style="line-height:1.25">${x[1]}</div></button>`).join('')}</div>
-      <div class="section-title">Другие</div><div class="tool-grid">${tool('community', 'Сообщество', 'community')}${tool('articles', 'Статьи', 'articles')}${tool('firstaid', 'Первая помощь', 'firstaid')}${tool('program', 'Программа', 'program')}</div>`,
-    actions: { ...tabActs, disc: (t) => SJ.intros[t.dataset.k] && SJ.stories(SJ.intros[t.dataset.k]()) },
+    cls: 'ex-screen',
+    render: () => {
+      const hid = SJ.state.seen.discHide || [];
+      const disc = DISC.filter((x) => !hid.includes(x[0]));
+      const sec = (title, body, cls = '') => `<section class="ex-sec ${cls}"><h2 class="ex-h">${title}</h2>${body}</section>`;
+      return `<div class="glow soft"></div><div class="ex">
+      <div class="ex-top"><h1 class="h1">Изучить</h1><button class="ex-fav" data-go="favorites" aria-label="Избранное">${I('heart')}</button></div>
+      ${sec('Саморефлексия', `<div class="ex-grid">${exTile('mood', 'Трекер настроения', 'mood')}${exTile('journal', 'Умный дневник', 'journal')}${exTile('notebook', 'Блокнот', 'notes')}${exTile('tests', 'Тесты', 'tests')}</div>`)}
+      ${sec('Упражнения', `<div class="ex-grid">${exTile('breathing', 'Дыхание', 'breathing')}${exTile('affirmations', 'Аффирмации', 'affirmations')}${exTile('quotes', 'Цитаты', 'quotes')}${exTile('challenges', 'Челленджи', 'challenges')}${exTile('meditation', 'Медитации', 'meditations')}${exTile('sounds', 'Звуки', 'sounds')}</div>`)}
+      ${sec('Для тебя сейчас', `<div class="ex-rail ex-cols">${C.collections.map((c) => `<button class="ex-col" data-go="collection/${c.id}"><span class="art">${A.blob(c.id + 'c', c.pal, 92)}</span><span class="meta"><b>${E(c.title)}</b><span>${c.items.length} практик</span></span></button>`).join('')}</div>`)}
+      ${disc.length ? sec('Обнаружить', `<div class="ex-rail ex-discs">${disc.map((x) => `<div class="ex-disc"><button class="ex-disc-x" data-act="discX" data-k="${x[0]}" aria-label="Скрыть">${I('x', 'sm')}</button><button class="ex-disc-b" data-act="disc" data-k="${x[0]}">${SJ.toolIcon(x[2], 40)}<b>${x[1]}</b></button></div>`).join('')}</div>`) : ''}
+      ${sec('Другие', `<div class="ex-grid">${exTile('community', 'Сообщество', 'community')}${exTile('articles', 'Статьи', 'articles')}${exTile('firstaid', 'Первая помощь', 'firstaid')}${exTile('program', 'Программа', 'program')}</div>`)}
+      </div>`;
+    },
+    mount(el) {
+      const fit = () => SJ.fitLabels(el);
+      requestAnimationFrame(() => requestAnimationFrame(fit));
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+      let rt; const onR = () => { clearTimeout(rt); rt = setTimeout(fit, 120); };
+      addEventListener('resize', onR); SJ.onLeave(() => removeEventListener('resize', onR));
+    },
+    actions: {
+      ...tabActs,
+      disc: (t) => SJ.intros[t.dataset.k] && SJ.stories(SJ.intros[t.dataset.k]()),
+      discX: (t) => {
+        const seen = SJ.state.seen; seen.discHide = [...new Set([...(seen.discHide || []), t.dataset.k])]; SJ.save();
+        const card = t.closest('.ex-disc'); card.classList.add('out');
+        setTimeout(() => SJ.refresh(), 260);
+      },
+    },
   });
   SJ.route('collection', {
     render: (a) => {
@@ -872,6 +917,26 @@
     n.asked = true; SJ.save();
     const r = await SJ.stories(SJ.intros.notif());
     if (r === 'cta') await SJ.enableNotifications();
+  };
+  /* мягкое напоминание: небольшая карточка над меню, не перекрывает экран.
+     Показывается не больше двух раз, второй раз — не раньше чем через 3 дня. */
+  SJ.notifNudge = () => {
+    const n = SJ.state.settings.notif;
+    if (n.enabled || n.asked || !('Notification' in window) || Notification.permission === 'denied') return;
+    if ((n.nudges || 0) >= 2 || (n.nudgedAt && Date.now() - n.nudgedAt < 3 * 864e5)) return;
+    if (document.querySelector('.nudge')) return;
+    n.nudges = (n.nudges || 0) + 1; n.nudgedAt = Date.now(); SJ.save();
+    const box = document.createElement('div');
+    box.className = 'nudge';
+    box.innerHTML = `<span class="nudge-ic">${I('bell', 'sm')}</span><span class="grow"><b>Включить напоминания?</b><span class="small muted">Мягко напомним позаботиться о себе и не потерять стрик.</span><span class="row mt8"><button class="btn btn-dark sm" data-n="on">Включить</button></span></span><button class="nudge-x" data-n="x" aria-label="Не сейчас">${I('x', 'sm')}</button>`;
+    const close = () => { box.classList.add('out'); setTimeout(() => box.remove(), 300); };
+    box.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-n]'); if (!b) return;
+      close();
+      if (b.dataset.n === 'on') { n.asked = true; SJ.save(); await SJ.enableNotifications(); }
+    });
+    document.getElementById('app').appendChild(box);
+    SJ.onLeave(close);
   };
   SJ.askGeo = async (force) => {
     const st = SJ.state;

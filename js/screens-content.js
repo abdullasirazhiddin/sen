@@ -244,9 +244,15 @@
   const FRIEND_MSG = 'Привет! Мне сейчас непросто. Можешь побыть со мной на связи или созвониться, когда будет минутка?';
   SJ.route('firstaid', {
     render: () => `${SJ.topbar({ right: SJ.infoBtn() })}<h1 class="h1">Первая помощь</h1><p class="muted mt8">Быстрая поддержка, когда тебе нехорошо.</p>
+      ${SJ.state.seen.geoAsked ? '' : `<div class="geo-card mt16"><span class="nudge-ic">${I('life-buoy', 'sm')}</span><span class="grow"><b>Телефоны доверия рядом с тобой</b><span class="small muted">Разреши определить страну — покажем номера, которые работают там, где ты сейчас. Координаты не сохраняются.</span><span class="row mt8" style="gap:8px"><button class="btn btn-dark sm" data-act="geoOk">Разрешить</button><button class="btn btn-ghost sm" data-act="geoNo">Не сейчас</button></span></span></div>`}
       <div class="pick-grid two mt20" style="gap:12px">${C.firstAid.map((f) => `<button class="card tap" style="text-align:left;padding:14px;min-height:150px;display:flex;flex-direction:column" data-go="${f.go || 'firstaid/' + f.id}"><div style="flex:1;display:grid;place-items:start">${f.id === 'helplines' ? `<span style="font-size:44px">📞</span>` : A.blob('fa' + f.id, f.pal, 78)}</div><b style="line-height:1.25">${E(f.title)}</b></button>`).join('')}</div>
 `,
-    actions: { info: () => SJ.stories(SJ.intros.firstaid()) },
+    // страна для телефонов доверия спрашивается здесь — небольшой карточкой, не перекрывая помощь
+    actions: {
+      info: () => SJ.stories(SJ.intros.firstaid()),
+      geoOk: (t) => { SJ.state.seen.geoAsked = 1; SJ.save(); t.closest('.geo-card').remove(); SJ.detectCountry(false); },
+      geoNo: (t) => { SJ.state.seen.geoAsked = 1; SJ.save(); t.closest('.geo-card').remove(); },
+    },
   });
   SJ.route('firstaid-item', {
     render: (a) => {

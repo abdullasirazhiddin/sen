@@ -1,5 +1,5 @@
 /* Sen Jurek — офлайн-кэш (работает, когда сайт открыт по http/https) */
-const CACHE = 'sen-jurek-v1.9.0';
+const CACHE = 'sen-jurek-v1.9.1';
 const FILES = [
   './',
   "assets/fonts/manrope-cyrillic-400-normal.woff2",
@@ -60,6 +60,7 @@ const FILES = [
   "js/i18n.js",
   "js/legal.js",
   "js/client.js",
+  "js/auth.js",
   "assets/fonts/onest-kazakh-400.woff2",
   "assets/fonts/onest-kazakh-500.woff2",
   "assets/fonts/onest-kazakh-600.woff2",
@@ -74,7 +75,9 @@ const FILES = [
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).pathname.includes('/api/')) return; // запросы к серверу ассистента не кэшируем
+  const u = new URL(e.request.url);
+  // запросы к серверу и к сервисам входа (Google, Facebook, Apple) не кэшируем
+  if (e.request.method !== 'GET' || u.origin !== self.location.origin || u.pathname.includes('/api/')) return;
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((r) => r || fetch(e.request).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res; }).catch(() => caches.match('./index.html'))));
 });
 self.addEventListener('notificationclick', (e) => {

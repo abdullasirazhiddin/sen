@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const SJ = (window.SJ = window.SJ || {});
-  SJ.version = '1.4.0';
+  SJ.version = '1.5.0';
   const KEY = 'senjurek.v1';
 
   /* ---------------- Утилиты ---------------- */

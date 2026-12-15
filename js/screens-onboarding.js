@@ -7,7 +7,7 @@
   const APP = CFG.appName;
 
   /* ---------- охранник маршрутов ---------- */
-  const OPEN = ['splash', 'breathe', 'lang-intro', 'welcome', 'ob-intro', 'ob-name', 'ob-birth', 'ob-hello', 'quiz', 'ob-loading', 'ob-report', 'ob-account', 'legal', 'notice'];
+  const OPEN = ['splash', 'breathe', 'welcome', 'ob-intro', 'ob-name', 'ob-birth', 'ob-hello', 'quiz', 'ob-loading', 'ob-report', 'ob-account', 'legal', 'notice'];
   SJ.guard = (r) => {
     const st = SJ.state;
     if (r.name === 'lock' || r.name === 'splash') return null;
@@ -54,30 +54,32 @@
   /* ---------- «Сделай глубокий вдох» ---------- */
   SJ.route('breathe', {
     cls: 'flush',
-    render: () => `<div class="glow"></div>
-      <h1 class="h1 xl" id="bi" style="position:absolute;left:26px;right:26px;top:50%;margin:0;text-align:left;opacity:0;will-change:transform,opacity">Сделай глубокий вдох.</h1>
-      <div id="bc" style="position:absolute;left:50%;top:50%;width:300px;height:300px;border-radius:50%;background:var(--surface);box-shadow:none;opacity:0;transform:translate(-50%,-50%) scale(.22);will-change:transform,opacity"></div>
-      <h1 class="h1 xl" id="bw" style="position:absolute;left:26px;right:26px;top:50%;margin:0;text-align:left;transform:translateY(-50%);opacity:0;will-change:opacity;z-index:2"></h1>
-      <button class="btn btn-ghost sm" style="position:absolute;right:16px;top:14px;z-index:5" data-act="skip">Пропустить</button>`,
+    render: () => `<div class="br-stage"><div class="glow"></div>
+      <div class="br-orb" id="bc"></div>
+      <div class="br-text"><h1 class="br-h" id="bi">Сделай глубокий вдох.</h1><h1 class="br-h br-word" id="bw"></h1></div>
+      <button class="btn btn-ghost sm br-skip" data-act="skip">Пропустить</button></div>`,
     mount(el) {
       const bi = el.querySelector('#bi'), bc = el.querySelector('#bc'), bw = el.querySelector('#bw');
-      // единая временная шкала: текст → вдох (4 с) → выдох (4 с), круг масштабируется каждый кадр
-      const IN0 = 3000, IN = 4000, OUT = 4000, MIN = 0.22, MAX = 1, END = IN0 + IN + OUT;
+      // единая временная шкала: текст → вдох (4 с) → выдох (4 с); на вдохе круг, как лёгкие, расправляется
+      // и слегка выходит за края экрана, на выдохе сжимается
+      const IN0 = 3000, IN = 4000, OUT = 4000, MIN = 0.2, END = IN0 + IN + OUT;
       const ease = (x) => 0.5 - Math.cos(Math.PI * Math.min(1, Math.max(0, x))) / 2;
       const fade = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+      const size = () => { const d = Math.round(Math.min(innerWidth, innerHeight) * 1.16); bc.style.width = bc.style.height = d + 'px'; };
+      size(); addEventListener('resize', size);
       let raf = 0, done = false, word = '';
       const t0 = performance.now();
       const frame = (now) => {
         const t = now - t0;
         // 1) «Сделай глубокий вдох.»
         const io = t < 2300 ? fade(t, 0, 700) : 1 - fade(t, 2300, 2800);
-        bi.style.opacity = io; bi.style.transform = `translate3d(0, calc(-50% + ${(1 - ease(t / 700)) * 12}px), 0)`;
+        bi.style.opacity = io; bi.style.transform = `translate3d(0, ${(1 - ease(t / 700)) * 12}px, 0)`;
         // 2) круг: появляется, растёт на вдохе, уменьшается на выдохе
         let sc = MIN, co = 0;
         if (t >= IN0 - 400) {
           co = t < IN0 ? fade(t, IN0 - 400, IN0) : t < END ? 1 : 1 - fade(t, END, END + 500);
-          if (t >= IN0 && t < IN0 + IN) sc = MIN + (MAX - MIN) * ease((t - IN0) / IN);
-          else if (t >= IN0 + IN && t < END) sc = MAX - (MAX - MIN) * ease((t - IN0 - IN) / OUT);
+          if (t >= IN0 && t < IN0 + IN) sc = MIN + (1 - MIN) * ease((t - IN0) / IN);
+          else if (t >= IN0 + IN && t < END) sc = 1 - (1 - MIN) * ease((t - IN0 - IN) / OUT);
         }
         bc.style.opacity = co; bc.style.transform = `translate(-50%,-50%) scale(${sc.toFixed(4)})`;
         // 3) слово «Вдохни» / «Выдохни» с мягкой сменой
@@ -86,34 +88,14 @@
         const MID = IN0 + IN;
         const wo = t < MID ? fade(t, IN0 - 200, IN0 + 300) * (1 - fade(t, MID - 300, MID)) : fade(t, MID, MID + 300) * (1 - fade(t, END - 300, END));
         bw.style.opacity = wo;
-        if (t >= END + 550) { if (!done) { done = true; SJ.go(afterBreath(), { replace: true }); } return; }
+        if (t >= END + 550) { if (!done) { done = true; SJ.go('welcome', { replace: true }); } return; }
         raf = requestAnimationFrame(frame);
       };
       raf = requestAnimationFrame(frame);
-      SJ.onLeave(() => cancelAnimationFrame(raf));
+      SJ.onLeave(() => { cancelAnimationFrame(raf); removeEventListener('resize', size); });
     },
-    actions: { skip: () => SJ.go(afterBreath(), { replace: true }) },
+    actions: { skip: () => SJ.go('welcome', { replace: true }) },
   });
-  const afterBreath = () => (SJ.state.settings.langChosen || SJ.state.seen.langIntro ? 'welcome' : 'lang-intro');
-
-  /* ---------- Язык: выбран автоматически по браузеру ---------- */
-  SJ.route('lang-intro', {
-    cls: 'flush',
-    render: () => {
-      const l = SJ.langInfo(SJ.lang());
-      return `<div class="glow"></div><div class="flex-screen lang-intro" style="padding:0 22px">
-        <div class="li-art" aria-hidden="true"><div class="li-ring"></div>${(() => { const pos = [[-96, -54], [92, 58]]; let k = 0; return SJ.LANGS.map((x) => { const on = x.id === l.id, p = on ? [0, 0] : pos[k++]; return `<span class="li-flag ${on ? 'on' : ''}" style="transform:translate(${p[0]}px,${p[1]}px)">${SJ.flag(x.id, on ? 96 : 44)}</span>`; }).join(''); })()}<span class="li-globe">${I('globe', '', 2.2)}</span></div>
-        <h1 class="h1 center-t mt16" translate="no">${E(l.hello)}</h1>
-        <p class="lead center-t mt12">Мы выбрали язык, как в твоём браузере. Его можно поменять сейчас или позже в настройках.</p>
-        <div class="mt24">${SJ.langOptions(l.id)}</div>
-        <div class="bottom-cta" style="padding-bottom:22px"><button class="btn btn-dark" data-act="ok">Продолжить</button></div></div>`;
-    },
-    actions: {
-      lang: async (t) => { if (t.dataset.lang !== SJ.lang()) await SJ.i18n.set(t.dataset.lang); },
-      ok: () => { const s = SJ.state; s.settings.langChosen = true; s.seen.langIntro = true; SJ.save(true); SJ.go('welcome', { replace: true }); },
-    },
-  });
-
   /* ---------- Добро пожаловать ---------- */
   SJ.route('welcome', {
     cls: 'flush',
@@ -136,10 +118,17 @@
       });
     },
     actions: {
-      restore: (t) => {
-        SJ.sheet(`<h3 class="h3">Вход в ${E(APP)}</h3><p class="muted mt8">Все данные хранятся только на этом устройстве. Если у тебя есть резервная копия (файл .json из раздела «Экспорт данных»), её можно восстановить.</p>
-          <button class="btn btn-dark mt20" data-act="pick">${I('upload', 'sm')} Восстановить из файла</button><button class="btn btn-ghost mt8" data-act="close">Отмена</button>`,
-          { pick: (b, e, close) => { close(); document.getElementById('restoreFile').click(); } });
+      restore: () => {
+        SJ.authPrepare();
+        SJ.sheet(`<h3 class="h3">Вход в ${E(APP)}</h3><p class="muted mt8">Войди тем же способом, которым сохранял(а) профиль.</p>
+          <div class="mt20">${SJ.authButtons('login')}</div>
+          <div class="or-line mt20"><span>или</span></div>
+          <button class="btn btn-ghost mt12" data-act="pick">${I('upload', 'sm')} Восстановить из файла</button>
+          <p class="xs faint center-t mt12">Дневник, настроение и заметки хранятся только на устройстве — перенести их можно файлом резервной копии из раздела «Экспорт данных».</p>`,
+          {
+            login: async (b, e, close) => { const who = await SJ.authWith(b.dataset.p, b); if (!who) return; close(); await SJ.loginDone(who); },
+            pick: (b, e, close) => { close(); document.getElementById('restoreFile').click(); },
+          });
       },
     },
   });
@@ -381,63 +370,64 @@
   const finishOnboarding = () => { const st = SJ.state; st.onboarded = true; SJ.save(true); SJ.reset('plan'); };
   SJ.route('ob-account', {
     render: () => {
-      const st = SJ.state, c = st.client || {}, minor = SJ.isMinor(), type = c.contactType || 'phone';
+      const st = SJ.state, c = st.client || {}, minor = SJ.isMinor(), later = st.onboarded, signed = SJ.signedIn(), had = !!(c.consents && c.consents.pd && signed);
       const doc = (path, label) => `<a href="#/${path}" data-act="doc" data-doc="${path}">${label}</a>`;
-      const box = (id, html, req) => `<label class="consent"><input type="checkbox" id="${id}" ${req ? 'data-req' : ''}><span class="cbox">${I('check', 'xs', 3)}</span><span class="small">${html}</span></label>`;
-      const later = st.onboarded;
+      const box = (id, html, req, on) => `<label class="consent"><input type="checkbox" id="${id}" ${req ? 'data-req' : ''} ${on ? 'checked' : ''}><span class="cbox">${I('check', 'xs', 3)}</span><span class="small">${html}</span></label>`;
+      const cs = c.consents || {};
       return `<div class="glow soft"></div><div class="flex-screen">${later ? SJ.topbar() : progress(C.quiz.length + 5)}
-        <h1 class="h1 mt8">${later && c.contact ? 'Контакт для связи' : 'Сохраним твой профиль'}</h1>
-        <p class="muted mt8">${minor ? 'Оставь телефон или email родителя (законного представителя). Так мы сможем связаться с ним, если понадобится, и сообщать о важных изменениях сервиса.' : 'Оставь телефон или email — так мы сможем сообщать о важных изменениях сервиса и помочь, если ты потеряешь доступ.'} Дневник, заметки и ответы на тесты остаются только на этом устройстве.</p>
-        <div class="seg mt16" role="tablist"><button class="${type === 'phone' ? 'on' : ''}" data-act="ctype" data-v="phone">Телефон</button><button class="${type === 'email' ? 'on' : ''}" data-act="ctype" data-v="email">Email</button></div>
-        <input class="text-input mt12" id="ct" maxlength="80" ${type === 'phone' ? 'type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 700 000 00 00"' : 'type="email" inputmode="email" autocomplete="email" placeholder="name@example.com"'} value="${E(c.contact || '')}">
+        <h1 class="h1 mt8">${later ? 'Профиль Sen Jurek' : 'Сохрани свой профиль'}</h1>
+        <p class="muted mt8">Войди через удобный сервис — так сохранятся имя, год рождения и настройки, и ты сможешь войти с другого устройства. Дневник, заметки и ответы на тесты остаются только на этом устройстве.</p>
+        ${signed ? `<div class="auth-who mt20"><span class="auth-ic auth-${c.provider}">${SJ.providerLogo(c.provider)}</span><span class="grow"><b>Вход через ${SJ.providerName(c.provider)}</b><span class="small muted" translate="no">${E(c.email || c.authName || '')}</span></span><button class="link small" data-act="switch">Сменить</button></div>` : ''}
         <div class="consents mt20">
-          ${box('c-docs', `Я прочитал(а) и принимаю документы: ${doc('legal/terms', 'Правила')} и ${doc('legal/privacy', 'Политика конфиденциальности')}`, true)}
-          ${box('c-pd', `Согласен(на) на обработку персональных данных — имя, год рождения, контакт, язык и страна — для работы сервиса и связи со мной (${doc('legal/consent', 'текст согласия')})`, true)}
-          ${minor ? box('c-parent', 'Мой родитель или законный представитель прочитал документы и даёт согласие (или я сам(а) — законный представитель)', true) : ''}
-          ${box('c-news', 'Хочу получать новости и полезные материалы Sen Jurek (по желанию)')}
+          ${box('c-docs', `Я прочитал(а) и принимаю документы: ${doc('legal/terms', 'Правила')} и ${doc('legal/privacy', 'Политика конфиденциальности')}`, true, had)}
+          ${box('c-pd', `Согласен(на) на обработку персональных данных — имя, год рождения, email аккаунта, язык и страна — для работы сервиса и связи со мной (${doc('legal/consent', 'текст согласия')})`, true, had)}
+          ${minor ? box('c-parent', 'Мой родитель или законный представитель прочитал документы и даёт согласие (или я сам(а) — законный представитель)', true, had && cs.parent) : ''}
+          ${box('c-news', 'Хочу получать новости и полезные материалы Sen Jurek (по желанию)', false, had && cs.news)}
         </div>
-        <div class="bottom-cta"><button class="btn btn-dark" id="sv" data-act="save" disabled>${later ? 'Сохранить' : 'Сохранить и начать'}</button>${later ? '' : '<button class="btn btn-ghost mt8" data-act="skip">Продолжить без сохранения</button>'}</div></div>`;
+        <div class="bottom-cta">${signed ? `<button class="btn btn-dark" data-act="save">${later ? 'Сохранить' : 'Сохранить и начать'}</button>` : SJ.authButtons('auth')}
+          ${later ? '' : '<button class="link small skip-link" data-act="skip">Продолжить без сохранения</button>'}</div></div>`;
     },
     mount(el) {
-      const ct = el.querySelector('#ct'), sv = el.querySelector('#sv');
-      const check = () => { sv.disabled = !(SJ.validContact(el._type || (SJ.state.client || {}).contactType || 'phone', ct.value) && [...el.querySelectorAll('[data-req]')].every((x) => x.checked)); };
-      el.addEventListener('input', check); el.addEventListener('change', check); check();
+      SJ.authPrepare();
+      el.addEventListener('change', (e) => { const l = e.target.closest('.consent'); if (l && e.target.checked) l.classList.remove('need'); });
     },
     actions: {
-      ctype: (t) => {
-        const el = SJ.current.el, v = t.dataset.v, ct = el.querySelector('#ct'); el._type = v;
-        t.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === t));
-        if (v === 'phone') { ct.type = 'tel'; ct.inputMode = 'tel'; ct.autocomplete = 'tel'; ct.placeholder = '+7 700 000 00 00'; }
-        else { ct.type = 'email'; ct.inputMode = 'email'; ct.autocomplete = 'email'; ct.placeholder = 'name@example.com'; }
-        ct.value = ''; ct.focus(); ct.dispatchEvent(new Event('input', { bubbles: true }));
-      },
       doc: (t) => SJ.showLegal(t.dataset.doc.split('/')[1]),
-      save: () => {
-        const el = SJ.current.el, st = SJ.state, type = el._type || (st.client || {}).contactType || 'phone', v = el.querySelector('#ct').value.trim();
-        if (!SJ.validContact(type, v)) return SJ.toast(type === 'phone' ? 'Проверь номер телефона' : 'Проверь адрес email');
-        const now = new Date().toISOString(), minor = SJ.isMinor();
-        st.client = Object.assign(st.client || {}, {
-          id: (st.client && st.client.id) || SJ.uid() + SJ.uid(),
-          token: (st.client && st.client.token) || SJ.uid() + SJ.uid() + SJ.uid(),
-          contactType: type, contact: type === 'phone' ? SJ.normPhone(v) : v.toLowerCase(), contactOwner: minor ? 'parent' : 'self',
-          consents: { docs: SJ.LEGAL_VERSION, docsAt: now, pd: now, parent: minor ? now : '', news: el.querySelector('#c-news').checked ? now : '', ai: st.chatAiConsent || '' },
-          withdrawn: false, dirty: true,
-        });
-        if (st.onboarded) { SJ.save(true); SJ.toast('Профиль сохранён'); SJ.back('account'); } else finishOnboarding();
-        SJ.syncClient && SJ.syncClient();
+      auth: async (t) => {
+        if (!consentsOk()) return;
+        const who = await SJ.authWith(t.dataset.p, t);
+        if (!who) return;
+        SJ.applyIdentity(who);
+        if (!SJ.state.profile.name && who.name) SJ.state.profile.name = who.name;
+        saveProfile();
       },
+      save: () => { if (consentsOk()) saveProfile(); },
+      switch: () => { const c = SJ.state.client || {}; ['id', 'token', 'provider', 'email', 'authName', 'signedInAt'].forEach((k) => delete c[k]); SJ.save(true); SJ.refresh(); },
       skip: async () => {
-        const ok = await SJ.confirm({ title: 'Продолжить без сохранения?', text: 'Всё будет работать, но данные останутся только на этом устройстве, и мы не сможем помочь восстановить доступ. Сохранить профиль можно позже в настройках.', ok: 'Продолжить', cancel: 'Назад' });
+        const ok = await SJ.confirm({ title: 'Продолжить без сохранения?', text: 'Всё будет работать, но данные останутся только на этом устройстве, и войти с другого устройства не получится. Сохранить профиль можно позже в настройках.', ok: 'Продолжить', cancel: 'Назад' });
         if (ok) finishOnboarding();
       },
     },
   });
-  SJ.validContact = (type, v) => {
-    v = String(v || '').trim();
-    if (type === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
-    const d = v.replace(/\D/g, ''); return /^[+\d][\d\s()-]*$/.test(v) && d.length >= 10 && d.length <= 15;
-  };
-  SJ.normPhone = (v) => { let d = String(v).replace(/\D/g, ''); if (d.length === 11 && d[0] === '8') d = '7' + d.slice(1); if (d.length === 10) d = '7' + d; return '+' + d; };
+  /* обязательные согласия отмечены? Если нет — подсветить их */
+  function consentsOk() {
+    const el = SJ.current.el, miss = [...el.querySelectorAll('[data-req]')].filter((x) => !x.checked);
+    miss.forEach((x) => { const l = x.closest('.consent'); l.classList.remove('need'); void l.offsetWidth; l.classList.add('need'); });
+    if (miss.length) { SJ.toast('Отметь обязательные согласия'); SJ.vibrate && SJ.vibrate(30); }
+    return !miss.length;
+  }
+  function saveProfile() {
+    const st = SJ.state, el = SJ.current.el, now = new Date().toISOString(), minor = SJ.isMinor();
+    const old = (st.client && st.client.consents) || {};
+    st.client.consents = {
+      docs: SJ.LEGAL_VERSION, docsAt: old.docs === SJ.LEGAL_VERSION && old.docsAt ? old.docsAt : now, pd: old.pd || now,
+      parent: minor ? old.parent || now : '', news: el.querySelector('#c-news').checked ? old.news || now : '', ai: st.chatAiConsent || '',
+    };
+    st.client.withdrawn = false; st.client.syncedFp = '';
+    SJ.save(true);
+    SJ.syncClient && SJ.syncClient();
+    if (st.onboarded) { SJ.toast('Профиль сохранён'); SJ.back('account'); } else finishOnboarding();
+  }
 
   /* ---------- PIN-блокировка ---------- */
   SJ.route('lock', {

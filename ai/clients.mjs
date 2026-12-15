@@ -1,8 +1,10 @@
 /* =========================================================
    Sen Jurek — база клиентов: облачная функция /api/clients (Vercel и Netlify)
 
-   Что хранится: имя, год рождения, телефон или email (свой или законного представителя),
+   Что хранится: имя, год рождения, способ входа (Google, Facebook или Apple ID) и email этого аккаунта,
    язык, страна, сведения о согласиях. Дневник, настроение и ответы на тесты сюда НЕ попадают.
+   Профиль привязан ко входу: его идентификатор и ключ доступа выдаёт /api/auth после проверки
+   у сервиса входа (ai/auth.mjs), поэтому записать или прочитать чужой профиль нельзя.
 
    Закон РК «О персональных данных и их защите» (ст. 12) требует хранить персональные данные
    в базе на территории Казахстана. Поэтому облачная функция сама ничего не хранит, а передаёт
@@ -16,10 +18,13 @@
    и отправит его позже, когда база заработает.
 
    Запросы:
-     POST   { id, token, name, birthYear, contactType, contact, contactOwner, lang, country, consents }
+     POST   { id, token, provider, email, name, birthYear, lang, country, consents } — сохранить профиль
+     POST   { action: 'get', id, token } — прочитать свой профиль (вход на новом устройстве)
      DELETE { id, token }      — отзыв согласия: профиль удаляется с сервера
      GET                       — проверка, настроено ли хранилище
    ========================================================= */
+
+import { verifyProof, authSecret } from './auth.mjs';
 
 const LIMIT = { body: 8 * 1024, perHour: 30 };
 const hits = new Map();
@@ -53,12 +58,12 @@ export function cleanClient(d) {
   const birthYear = Number(d.birthYear) || null;
   if (birthYear && (birthYear < year - 110 || birthYear > year - 5)) return ['Неверный год рождения'];
   if (birthYear && year - birthYear < 18 && !consents.parent) return ['Нужно согласие законного представителя'];
-  const contactType = d.contactType === 'email' ? 'email' : 'phone';
-  const contact = str(d.contact, 80);
-  if (contactType === 'email' ? !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact) : !/^\+\d{10,15}$/.test(contact)) return ['Неверный контакт'];
+  const provider = ['google', 'facebook', 'apple'].includes(d.provider) ? d.provider : '';
+  if (!provider) return ['Не указан способ входа'];
+  const email = str(d.email, 120).toLowerCase();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return ['Неверный email'];
   return [null, {
-    id, token, name: str(d.name, 60), birthYear, contactType, contact,
-    contactOwner: d.contactOwner === 'parent' ? 'parent' : 'self',
+    id, token, provider, email, name: str(d.name, 60), birthYear,
     lang: ['kk', 'ru', 'en'].includes(d.lang) ? d.lang : 'ru',
     country: /^[A-Z]{2}$/.test(d.country) ? d.country : '',
     consents, app: str(d.app, 20),
@@ -81,15 +86,18 @@ export async function handleClients(request, env = {}, ip = '') {
   let data;
   try { data = JSON.parse(raw); } catch (e) { return json(400, { error: 'Неверный формат запроса' }); }
 
+  const id = str(data && data.id, 64), token = str(data && data.token, 128);
+  if (!/^[a-z0-9]{16,64}$/.test(id) || token.length < 20) return json(400, { error: 'Неверный идентификатор профиля' });
+  if (!authSecret(env)) return json(503, { error: 'Вход ещё не настроен', storage: 'none' });
+  if (!(await verifyProof(env, id, token))) return json(403, { error: 'Нет доступа к этому профилю' });
+
   let body;
-  if (request.method === 'POST') {
+  if (request.method === 'DELETE') body = { id, token };
+  else if (data.action === 'get') body = { action: 'get', id, token };
+  else {
     const [err, client] = cleanClient(data);
     if (err) return json(400, { error: err });
     body = client;
-  } else {
-    const id = str(data.id, 64), token = str(data.token, 128);
-    if (!/^[a-z0-9]{16,64}$/.test(id) || token.length < 20) return json(400, { error: 'Неверный идентификатор профиля' });
-    body = { id, token };
   }
 
   if (!target) return json(503, { error: 'База клиентов ещё не подключена', storage: 'none' });

@@ -10,8 +10,8 @@
 (function () {
   'use strict';
   const SJ = window.SJ;
-  SJ.LEGAL_VERSION = '2026-12-13';
-  const DATE = { ru: '13 декабря 2026 г.', kk: '2026 жылғы 13 желтоқсан', en: '13 December 2026' };
+  SJ.LEGAL_VERSION = '2026-12-15';
+  const DATE = { ru: '15 декабря 2026 г.', kk: '2026 жылғы 15 желтоқсан', en: '15 December 2026' };
 
   const D = {};
 
@@ -32,7 +32,7 @@
 
 <h3>3. Возраст</h3>
 <ul><li>Сервис предназначен для людей от 12 лет.</li>
-<li>Если тебе меньше 18 лет, согласие на обработку персональных данных даёт твой родитель или другой законный представитель. Мы просим указать его контакт.</li>
+<li>Если тебе меньше 18 лет, согласие на обработку персональных данных даёт твой родитель или другой законный представитель. Сохранить профиль можно только с его согласия.</li>
 <li>Ассистент на основе искусственного интеллекта доступен с 18 лет. Для младших пользователей ассистент отвечает по заранее подготовленным сценариям поддержки.</li></ul>
 
 <h3>4. Забота о себе, а не медицинская помощь</h3>
@@ -56,7 +56,7 @@
 <h3>7. Твои данные и их сохранность</h3>
 <ul><li>Записи дневника, заметки, отметки настроения, ответы на тесты и история чата хранятся в браузере на твоём устройстве. Мы их не видим.</li>
 <li>Если очистить данные браузера, удалить приложение или потерять устройство, эти записи могут пропасть. Поэтому советуем время от времени делать резервную копию: «Профиль» → «Экспорт данных».</li>
-<li>Как мы обрабатываем имя, год рождения и контакт, описано в <a href="#/legal/privacy">Политике конфиденциальности</a>.</li></ul>
+<li>Как мы обрабатываем имя, год рождения и данные аккаунта для входа, описано в <a href="#/legal/privacy">Политике конфиденциальности</a>.</li></ul>
 
 <h3>8. Права на материалы</h3>
 <p>Тексты, практики, иллюстрации, дизайн и программный код {APP} принадлежат оператору или используются по лицензии. Их можно использовать для личной заботы о себе; копировать и распространять их в коммерческих целях без нашего разрешения нельзя. Твои собственные записи принадлежат тебе.</p>
@@ -94,14 +94,15 @@
 <p>Только если ты сохранил(а) профиль и дал(а) согласие:</p>
 <ul><li>имя (как к тебе обращаться);</li>
 <li>год рождения — чтобы применять правила для несовершеннолетних и подбирать подходящие материалы;</li>
-<li>телефон или email — твой либо родителя (законного представителя), если тебе меньше 18 лет;</li>
+<li>способ входа (Google, Facebook или Apple ID), идентификатор этого аккаунта и его email — их передаёт сервис входа, когда ты входишь;</li>
 <li>язык интерфейса и страна для телефонов доверия;</li>
 <li>сведения о согласиях: какая редакция документов принята, когда дано и когда отозвано согласие;</li>
-<li>случайный идентификатор профиля, даты создания и обновления.</li></ul>
+<li>идентификатор профиля, даты создания и обновления.</li></ul>
+<p>Пароль от аккаунта Google, Facebook или Apple мы не получаем: вход происходит в окне самого сервиса.</p>
 <p>Мы не собираем ИИН, адрес, сведения о здоровье, геолокацию для профиля и биометрические данные.</p>
 
 <h3>4. Зачем</h3>
-<ul><li>чтобы вести твой профиль клиента и связаться с тобой (или с законным представителем) по вопросам работы сервиса;</li>
+<ul><li>чтобы вести твой профиль клиента, давать возможность войти в него с другого устройства и связаться с тобой по email по вопросам работы сервиса;</li>
 <li>чтобы сообщать о важных изменениях — в сервисе, Правилах или этой Политике;</li>
 <li>чтобы присылать новости и полезные материалы — только если ты отдельно на это согласился(лась);</li>
 <li>чтобы соблюдать требования законодательства, в том числе о защите персональных данных несовершеннолетних.</li></ul>
@@ -121,7 +122,8 @@
 
 <h3>8. Кому ещё могут быть доступны данные</h3>
 <ul><li>Хостинг-провайдеры, которые обеспечивают работу сайта и сервера, — в объёме, необходимом для работы сервиса. Они обрабатывают технические сведения: IP-адрес, время запроса, тип браузера. Для защиты от злоупотреблений сервер ограничивает частоту запросов по IP-адресу и не сохраняет эти сведения в базе клиентов.</li>
-<li>Google — только для чата с ИИ и только с твоего согласия (раздел 7).</li>
+<li>Google LLC, Meta Platforms, Inc. (Facebook) и Apple Inc. — сервисы входа: подтверждают вход и передают нам идентификатор аккаунта, имя и email. Каждый из них обрабатывает данные по своим правилам.</li>
+<li>Google — для чата с ИИ только с твоего согласия (раздел 7).</li>
 <li>Государственные органы — только в случаях и порядке, прямо предусмотренных законами Республики Казахстан.</li></ul>
 <p>Мы не продаём персональные данные и не передаём их рекламным сетям.</p>
 
@@ -157,7 +159,7 @@
 <p class="muted">Редакция от {DATE}</p>
 <p>Отмечая пункт о согласии в {APP}, я (или я как законный представитель несовершеннолетнего) свободно, своей волей и в своём интересе даю согласие {OP} (оператор) на сбор и обработку персональных данных на следующих условиях.</p>
 <h3>1. Перечень данных</h3>
-<p>Имя; год рождения; номер телефона или адрес электронной почты (мой либо законного представителя); язык интерфейса; страна; сведения о данных согласиях; идентификатор профиля, даты создания и изменения.</p>
+<p>Имя; год рождения; способ входа (Google, Facebook или Apple ID), идентификатор и адрес электронной почты этого аккаунта; язык интерфейса; страна; сведения о данных согласиях; идентификатор профиля, даты создания и изменения.</p>
 <h3>2. Цели</h3>
 <p>Ведение профиля клиента {APP}; связь по вопросам работы сервиса; уведомление об изменениях сервиса и документов; соблюдение требований законодательства. Рассылка новостей — только при отдельной отметке.</p>
 <h3>3. Действия с данными</h3>
@@ -165,7 +167,7 @@
 <h3>4. Место хранения</h3>
 <p>База, содержащая персональные данные, находится на территории Республики Казахстан.</p>
 <h3>5. Третьи лица</h3>
-<p>Хостинг-провайдеры оператора — в объёме, необходимом для работы сервиса; государственные органы — в случаях, предусмотренных законом.</p>
+<p>Хостинг-провайдеры оператора — в объёме, необходимом для работы сервиса; сервисы входа Google LLC, Meta Platforms, Inc. и Apple Inc. — для подтверждения входа; государственные органы — в случаях, предусмотренных законом.</p>
 <h3>6. Трансграничная передача (только при отдельном согласии)</h3>
 <p>Если я включаю ассистента на основе ИИ (доступно с 18 лет), я отдельно соглашаюсь на передачу текста моих сообщений в чате, имени и языка интерфейса в Google LLC (сервис Gemini) за пределы Республики Казахстан для формирования ответов. Без этого согласия ассистент работает по встроенным сценариям.</p>
 <h3>7. Срок действия</h3>
@@ -193,7 +195,7 @@
 
 <h3>3. Жас шектеуі</h3>
 <ul><li>Сервис 12 жастан асқан адамдарға арналған.</li>
-<li>Егер саған 18 жас толмаса, дербес деректерді өңдеуге келісімді ата-анаң немесе өзге заңды өкілің береді. Біз оның байланыс деректерін көрсетуді сұраймыз.</li>
+<li>Егер саған 18 жас толмаса, дербес деректерді өңдеуге келісімді ата-анаң немесе өзге заңды өкілің береді. Профильді тек оның келісімімен сақтауға болады.</li>
 <li>Жасанды интеллектке негізделген көмекші 18 жастан бастап қолжетімді. Кіші жастағы пайдаланушыларға көмекші алдын ала дайындалған қолдау сценарийлері бойынша жауап береді.</li></ul>
 
 <h3>4. Медициналық көмек емес, өзіңе қамқорлық</h3>
@@ -217,7 +219,7 @@
 <h3>7. Деректерің және олардың сақталуы</h3>
 <ul><li>Күнделік жазбалары, жазбалар, көңіл-күй белгілері, тест жауаптары және чат тарихы сенің құрылғыңдағы браузерде сақталады. Біз оларды көрмейміз.</li>
 <li>Браузер деректерін тазаласаң, қосымшаны жойсаң немесе құрылғыңды жоғалтсаң, бұл жазбалар жоғалуы мүмкін. Сондықтан мезгіл-мезгіл резервтік көшірме жасап тұруға кеңес береміз: «Профиль» → «Деректерді экспорттау».</li>
-<li>Атыңды, туған жылыңды және байланыс деректеріңді қалай өңдейтініміз <a href="#/legal/privacy">Құпиялылық саясатында</a> сипатталған.</li></ul>
+<li>Атыңды, туған жылыңды және кіруге арналған аккаунт деректерін қалай өңдейтініміз <a href="#/legal/privacy">Құпиялылық саясатында</a> сипатталған.</li></ul>
 
 <h3>8. Материалдарға құқықтар</h3>
 <p>{APP} мәтіндері, практикалары, иллюстрациялары, дизайны және бағдарламалық коды операторға тиесілі немесе лицензия бойынша пайдаланылады. Оларды өзіңе жеке қамқорлық жасау үшін пайдалануға болады; біздің рұқсатымызсыз коммерциялық мақсатта көшіруге және таратуға болмайды. Өз жазбаларың өзіңе тиесілі.</p>
@@ -255,14 +257,15 @@
 <p>Тек профильді сақтап, келісім берген жағдайда ғана:</p>
 <ul><li>атың (саған қалай жүгіну керек);</li>
 <li>туған жылың — кәмелетке толмағандарға арналған ережелерді қолдану және қолайлы материалдарды таңдау үшін;</li>
-<li>телефон немесе email — өзіңнің немесе 18 жасқа толмасаң, ата-анаңның (заңды өкіліңнің);</li>
+<li>кіру тәсілі (Google, Facebook немесе Apple ID), осы аккаунттың идентификаторы және оның email-ы — оларды кірген кезде кіру сервисі береді;</li>
 <li>интерфейс тілі және сенім телефондарына арналған ел;</li>
 <li>келісімдер туралы мәліметтер: құжаттардың қай редакциясы қабылданғаны, келісім қашан берілгені және қашан кері қайтарылғаны;</li>
-<li>профильдің кездейсоқ идентификаторы, құрылған және жаңартылған күндері.</li></ul>
+<li>профиль идентификаторы, құрылған және жаңартылған күндері.</li></ul>
+<p>Google, Facebook немесе Apple аккаунтының құпиясөзін біз алмаймыз: кіру сервистің өз терезесінде өтеді.</p>
 <p>Біз ЖСН-ді, мекенжайды, денсаулық туралы мәліметтерді, профиль үшін геолокацияны және биометриялық деректерді жинамаймыз.</p>
 
 <h3>4. Не үшін</h3>
-<ul><li>клиент профиліңді жүргізу және сервис жұмысы бойынша сенімен (немесе заңды өкіліңмен) байланысу үшін;</li>
+<ul><li>клиент профиліңді жүргізу, оған басқа құрылғыдан кіруге мүмкіндік беру және сервис жұмысы бойынша сенімен email арқылы байланысу үшін;</li>
 <li>сервистегі, Ережелердегі немесе осы Саясаттағы маңызды өзгерістер туралы хабарлау үшін;</li>
 <li>жаңалықтар мен пайдалы материалдар жіберу үшін — тек бұған бөлек келісім берсең ғана;</li>
 <li>заңнама талаптарын, оның ішінде кәмелетке толмағандардың дербес деректерін қорғау туралы талаптарды сақтау үшін.</li></ul>
@@ -282,7 +285,8 @@
 
 <h3>8. Деректер тағы кімге қолжетімді болуы мүмкін</h3>
 <ul><li>Сайт пен сервердің жұмысын қамтамасыз ететін хостинг-провайдерлерге — сервис жұмысына қажетті көлемде. Олар техникалық мәліметтерді өңдейді: IP-мекенжай, сұрау уақыты, браузер түрі. Теріс пайдаланудан қорғау үшін сервер IP-мекенжай бойынша сұраулар жиілігін шектейді және бұл мәліметтерді клиенттер базасында сақтамайды.</li>
-<li>Google-ға — тек ЖИ-мен чат үшін және тек сенің келісіміңмен (7-бөлім).</li>
+<li>Google LLC, Meta Platforms, Inc. (Facebook) және Apple Inc. — кіру сервистері: кіруді растайды және бізге аккаунт идентификаторын, атыңды және email-ды береді. Олардың әрқайсысы деректерді өз ережелері бойынша өңдейді.</li>
+<li>Google-ға — ЖИ-мен чат үшін тек сенің келісіміңмен (7-бөлім).</li>
 <li>Мемлекеттік органдарға — тек Қазақстан Республикасының заңдарында тікелей көзделген жағдайларда және тәртіппен.</li></ul>
 <p>Біз дербес деректерді сатпаймыз және оларды жарнама желілеріне бермейміз.</p>
 
@@ -318,7 +322,7 @@
 <p class="muted">{DATE} редакциясы</p>
 <p>{APP} қосымшасында келісім туралы тармақты белгілей отырып, мен (немесе кәмелетке толмағанның заңды өкілі ретінде мен) өз еркіммен және өз мүддем үшін {OP} (оператор) дербес деректерді келесі шарттармен жинауға және өңдеуге келісім беремін.</p>
 <h3>1. Деректер тізбесі</h3>
-<p>Аты; туған жылы; телефон нөмірі немесе электрондық пошта мекенжайы (менікі немесе заңды өкілдікі); интерфейс тілі; ел; берілген келісімдер туралы мәліметтер; профиль идентификаторы, құрылған және өзгертілген күндері.</p>
+<p>Аты; туған жылы; кіру тәсілі (Google, Facebook немесе Apple ID), осы аккаунттың идентификаторы және электрондық пошта мекенжайы; интерфейс тілі; ел; берілген келісімдер туралы мәліметтер; профиль идентификаторы, құрылған және өзгертілген күндері.</p>
 <h3>2. Мақсаттары</h3>
 <p>{APP} клиенті профилін жүргізу; сервис жұмысы бойынша байланыс; сервис пен құжаттардағы өзгерістер туралы хабарлау; заңнама талаптарын сақтау. Жаңалықтар таратылымы — тек бөлек белгі қойылған жағдайда.</p>
 <h3>3. Деректермен жасалатын әрекеттер</h3>
@@ -326,7 +330,7 @@
 <h3>4. Сақталатын орны</h3>
 <p>Дербес деректер қамтылған база Қазақстан Республикасының аумағында орналасқан.</p>
 <h3>5. Үшінші тұлғалар</h3>
-<p>Оператордың хостинг-провайдерлері — сервис жұмысына қажетті көлемде; мемлекеттік органдар — заңда көзделген жағдайларда.</p>
+<p>Оператордың хостинг-провайдерлері — сервис жұмысына қажетті көлемде; Google LLC, Meta Platforms, Inc. және Apple Inc. кіру сервистері — кіруді растау үшін; мемлекеттік органдар — заңда көзделген жағдайларда.</p>
 <h3>6. Трансшекаралық беру (тек бөлек келісім болғанда)</h3>
 <p>Егер мен ЖИ-ге негізделген көмекшіні қоссам (18 жастан бастап қолжетімді), жауаптар жасау үшін чаттағы хабарламаларымның мәтінін, атымды және интерфейс тілін Қазақстан Республикасынан тыс жерге Google LLC-ге (Gemini сервисі) беруге бөлек келісім беремін. Бұл келісімсіз көмекші кіріктірілген сценарийлер бойынша жұмыс істейді.</p>
 <h3>7. Қолданылу мерзімі</h3>
@@ -354,7 +358,7 @@
 
 <h3>3. Age</h3>
 <ul><li>The service is intended for people aged 12 and over.</li>
-<li>If you are under 18, consent to the processing of personal data is given by your parent or another legal representative. We ask for their contact details.</li>
+<li>If you are under 18, consent to the processing of personal data is given by your parent or another legal representative. A profile can only be saved with their consent.</li>
 <li>The AI-based assistant is available from the age of 18. For younger users the assistant replies with pre-written support scenarios.</li></ul>
 
 <h3>4. Self-care, not medical care</h3>
@@ -378,7 +382,7 @@
 <h3>7. Your data and keeping it safe</h3>
 <ul><li>Journal entries, notes, mood check-ins, test answers and chat history are stored in the browser on your device. We cannot see them.</li>
 <li>If you clear your browser data, uninstall the app or lose your device, these entries may be lost. So we recommend making a backup from time to time: Profile → Export data.</li>
-<li>How we process your name, year of birth and contact details is described in the <a href="#/legal/privacy">Privacy Policy</a>.</li></ul>
+<li>How we process your name, year of birth and sign-in account details is described in the <a href="#/legal/privacy">Privacy Policy</a>.</li></ul>
 
 <h3>8. Rights to the content</h3>
 <p>The texts, practices, illustrations, design and code of {APP} belong to the operator or are used under licence. You may use them for your own self-care; you may not copy or distribute them for commercial purposes without our permission. Your own entries belong to you.</p>
@@ -416,14 +420,15 @@
 <p>Only if you saved a profile and gave consent:</p>
 <ul><li>your name (how to address you);</li>
 <li>year of birth — to apply the rules for minors and suggest suitable content;</li>
-<li>phone number or email — yours, or your parent’s (legal representative’s) if you are under 18;</li>
+<li>how you sign in (Google, Facebook or Apple ID), that account’s ID and its email — the sign-in service provides them when you sign in;</li>
 <li>interface language and country for helplines;</li>
 <li>consent records: which version of the documents was accepted, when consent was given and when it was withdrawn;</li>
-<li>a random profile ID and the dates it was created and updated.</li></ul>
+<li>a profile ID and the dates it was created and updated.</li></ul>
+<p>We never receive your Google, Facebook or Apple password: you sign in in the service’s own window.</p>
 <p>We do not collect your IIN, address, health information, location for your profile or biometric data.</p>
 
 <h3>4. Why</h3>
-<ul><li>to maintain your client profile and contact you (or your legal representative) about the service;</li>
+<ul><li>to maintain your client profile, let you sign in to it from another device and contact you by email about the service;</li>
 <li>to inform you about important changes to the service, the Terms or this Policy;</li>
 <li>to send news and helpful materials — only if you separately agreed to this;</li>
 <li>to comply with the law, including the rules on protecting minors’ personal data.</li></ul>
@@ -443,7 +448,8 @@
 
 <h3>8. Who else may have access to the data</h3>
 <ul><li>Hosting providers that run the website and server — to the extent needed for the service. They process technical information: IP address, time of request, browser type. To prevent abuse, the server limits the number of requests per IP address and does not store this information in the client database.</li>
-<li>Google — only for the AI chat and only with your consent (section 7).</li>
+<li>Google LLC, Meta Platforms, Inc. (Facebook) and Apple Inc. — sign-in services: they confirm your sign-in and give us the account ID, your name and email. Each of them processes data under its own rules.</li>
+<li>Google — for the AI chat, only with your consent (section 7).</li>
 <li>Government authorities — only in the cases and manner expressly provided for by the laws of the Republic of Kazakhstan.</li></ul>
 <p>We do not sell personal data or share it with advertising networks.</p>
 
@@ -479,7 +485,7 @@
 <p class="muted">Version of {DATE}</p>
 <p>By ticking the consent box in {APP}, I (or I, as the legal representative of a minor) freely, of my own will and in my own interest, consent to {OP} (the operator) collecting and processing personal data on the following terms.</p>
 <h3>1. Data</h3>
-<p>Name; year of birth; phone number or email address (mine or my legal representative’s); interface language; country; records of the consents given; profile ID and the dates it was created and changed.</p>
+<p>Name; year of birth; sign-in method (Google, Facebook or Apple ID), that account’s ID and email address; interface language; country; records of the consents given; profile ID and the dates it was created and changed.</p>
 <h3>2. Purposes</h3>
 <p>Maintaining the {APP} client profile; contacting me about the service; informing me about changes to the service and documents; complying with the law. Newsletter — only if separately ticked.</p>
 <h3>3. Actions with the data</h3>
@@ -487,7 +493,7 @@
 <h3>4. Place of storage</h3>
 <p>The database containing personal data is located in the Republic of Kazakhstan.</p>
 <h3>5. Third parties</h3>
-<p>The operator’s hosting providers — to the extent needed for the service; government authorities — in cases provided for by law.</p>
+<p>The operator’s hosting providers — to the extent needed for the service; the sign-in services Google LLC, Meta Platforms, Inc. and Apple Inc. — to confirm sign-in; government authorities — in cases provided for by law.</p>
 <h3>6. Cross-border transfer (only with a separate consent)</h3>
 <p>If I turn on the AI-based assistant (available from the age of 18), I separately consent to the transfer of the text of my chat messages, my name and the interface language to Google LLC (the Gemini service) outside the Republic of Kazakhstan in order to generate replies. Without this consent the assistant works with built-in scenarios.</p>
 <h3>7. Validity</h3>

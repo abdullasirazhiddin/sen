@@ -22,7 +22,7 @@
           ${row('heart', 'Избранное', st.favorites.length + ' ' + SJ.plural(st.favorites.length, ['элемент', 'элемента', 'элементов']), 'favorites')}
         </div>
         <div class="list-title">Аккаунт и приложение</div>
-        <div class="list">${row('user', 'Аккаунт', 'Имя, год рождения, контакт, согласия', 'account')}${row('globe', 'Язык', `<span translate="no">${SJ.langInfo(SJ.lang()).name}</span>`, 'language')}${row('lock', 'Защита паролем', s.pinEnabled ? 'PIN включён' : 'Выключена', 'pin')}${row('phone', 'Телефоны доверия', CFG.helplines[s.country] ? 'По умолчанию: ' + (CFG.helplines[s.country].flag || '') + ' ' + CFG.helplines[s.country].name : '', 'helplines')}</div>
+        <div class="list">${row('user', 'Аккаунт', 'Имя, год рождения, вход, согласия', 'account')}${row('globe', 'Язык', `<span translate="no">${SJ.langInfo(SJ.lang()).name}</span>`, 'language')}${row('lock', 'Защита паролем', s.pinEnabled ? 'PIN включён' : 'Выключена', 'pin')}${row('phone', 'Телефоны доверия', CFG.helplines[s.country] ? 'По умолчанию: ' + (CFG.helplines[s.country].flag || '') + ' ' + CFG.helplines[s.country].name : '', 'helplines')}</div>
         <div class="list-title">Данные</div>
         <div class="list">${row('shield-check', 'Безопасность данных', 'Как мы храним твои записи', 'security')}${row('download', 'Экспорт данных', 'Сохранить резервную копию', '', 'data-act="exp"')}${row('upload', 'Импорт данных', 'Восстановить из файла', '', 'data-act="imp"')}</div>
         <input type="file" id="impFile" accept="application/json,.json" class="hidden">
@@ -71,16 +71,17 @@
         </div>
         <div class="list-title">Профиль в базе Sen Jurek</div>
         <div class="list">
-          <button class="item" data-go="ob-account"><span class="label"><span class="sub">${c.contactOwner === 'parent' ? 'Контакт законного представителя' : 'Телефон или email'}</span><span translate="no">${E(c.contact || '')}</span>${c.contact ? '' : 'Не сохранён'}</span>${I('chevron-right', 'sm')}</button>
-          ${c.id ? `<button class="item" data-go="consents"><span class="label"><span class="sub">Документы и согласия</span>Согласия</span>${I('chevron-right', 'sm')}</button>` : ''}
-          ${c.id ? `<button class="item danger" data-act="delSrv"><span class="label">Удалить профиль с сервера<span class="sub">Отозвать согласие. Записи на устройстве останутся</span></span></button>` : ''}
+          ${SJ.signedIn() ? `<button class="item" data-go="ob-account"><span class="auth-ic sm auth-${c.provider}">${SJ.providerLogo(c.provider)}</span><span class="label"><span class="sub">Вход через ${SJ.providerName(c.provider)}</span><span translate="no">${E(c.email || c.authName || '')}</span></span>${I('chevron-right', 'sm')}</button>`
+    : `<button class="item" data-go="ob-account"><span class="label"><span class="sub">Вход через Google, Facebook или Apple</span>Профиль не сохранён</span><span class="xs bold brand-t">Сохранить</span>${I('chevron-right', 'sm')}</button>`}
+          ${SJ.signedIn() ? `<button class="item" data-go="consents"><span class="label"><span class="sub">Документы и согласия</span>Согласия</span>${I('chevron-right', 'sm')}</button>` : ''}
+          ${SJ.signedIn() ? `<button class="item danger" data-act="delSrv"><span class="label">Удалить профиль с сервера<span class="sub">Отозвать согласие. Записи на устройстве останутся</span></span></button>` : ''}
         </div>
-        ${c.id && !c.syncedAt && c.lastError ? `<div class="notice mt16">${I('cloud', 'sm')}<span class="small">Профиль пока сохранён только на устройстве и будет отправлен в базу, как только она станет доступна.</span></div>` : ''}
-        <div class="notice mt24">${I('shield-check', 'sm')}<span class="small">В базе хранятся только имя, год рождения, контакт, язык и сведения о согласиях. Дневник, настроение и ответы на тесты остаются на этом устройстве — перенести их можно через экспорт и импорт в профиле.</span></div>`;
+        ${SJ.signedIn() && !c.syncedAt && c.lastError ? `<div class="notice mt16">${I('cloud', 'sm')}<span class="small">Профиль пока сохранён только на устройстве и будет отправлен в базу, как только она станет доступна.</span></div>` : ''}
+        <div class="notice mt24">${I('shield-check', 'sm')}<span class="small">В базе хранятся только имя, год рождения, способ входа и email аккаунта, язык и сведения о согласиях. Дневник, настроение и ответы на тесты остаются на этом устройстве — перенести их можно через экспорт и импорт в профиле.</span></div>`;
     },
     actions: {
       delSrv: async () => {
-        if (!(await SJ.confirm({ title: 'Удалить профиль с сервера?', text: 'Имя, год рождения, контакт и сведения о согласиях будут удалены из базы Sen Jurek, а согласие на обработку персональных данных — отозвано. Записи на этом устройстве останутся.', ok: 'Удалить' }))) return;
+        if (!(await SJ.confirm({ title: 'Удалить профиль с сервера?', text: 'Имя, год рождения, email и сведения о согласиях будут удалены из базы Sen Jurek, а согласие на обработку персональных данных — отозвано. Записи на этом устройстве останутся.', ok: 'Удалить' }))) return;
         if (await SJ.deleteClient()) { SJ.toast('Профиль удалён с сервера'); SJ.refresh(); }
       },
       ava: () => SJ.sheet(`<h3 class="h3">Выбери аватар</h3><div class="pick-grid mt16" style="grid-template-columns:repeat(4,1fr)"><button class="pick" data-act="set" data-a="" style="min-height:70px">${E((SJ.state.profile.name || '?').slice(0, 1).toUpperCase())}<span class="xs faint">Буква</span></button>${AVATARS.map((a) => `<button class="pick ${SJ.state.profile.avatar === a ? 'sel' : ''}" data-act="set" data-a="${a}" style="min-height:70px"><span class="emo">${a}</span></button>`).join('')}</div>`,

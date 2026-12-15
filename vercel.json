@@ -5,6 +5,9 @@
     },
     "api/clients.mjs": {
       "maxDuration": 15
+    },
+    "api/auth.mjs": {
+      "maxDuration": 15
     }
   },
   "headers": [
