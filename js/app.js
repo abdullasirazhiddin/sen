@@ -73,11 +73,13 @@
   SJ.initShake();
   const start = () => {
     window.addEventListener('hashchange', () => SJ.render());
+    const resumed = SJ.authResume ? SJ.authResume() : null; // возвращение со страницы входа Google
     const h = location.hash.replace(/^#\/?/, '');
     if (!h) location.replace('#/splash');
     SJ.render();
     SJ.scheduleNotifications();
     if (SJ.syncClient) SJ.syncClient();
+    if (!resumed && SJ.syncOn && SJ.syncOn()) setTimeout(() => SJ.sync.run(), 1200);
   };
   // сначала загружается словарь выбранного языка (для русского — сразу)
   SJ.i18n.init().then(start, start);

@@ -10,7 +10,7 @@
 (function () {
   'use strict';
   const SJ = window.SJ;
-  SJ.LEGAL_VERSION = '2026-12-15';
+  SJ.LEGAL_VERSION = '2026-12-15.2';
   const DATE = { ru: '15 декабря 2026 г.', kk: '2026 жылғы 15 желтоқсан', en: '15 December 2026' };
 
   const D = {};
@@ -27,7 +27,7 @@
 
 <h3>2. Как начинается пользование</h3>
 <ul><li>Нажимая «Сохранить и начать», ты подтверждаешь, что прочитал(а) эти Правила и <a href="#/legal/privacy">Политику конфиденциальности</a> и согласен(на) с ними.</li>
-<li>Можно пользоваться приложением и без сохранения профиля: тогда все данные остаются только на твоём устройстве.</li>
+<li>Можно пользоваться приложением и без входа: тогда все данные остаются только на твоём устройстве.</li>
 <li>Если ты не согласен(на) с Правилами, пожалуйста, не используй сервис.</li></ul>
 
 <h3>3. Возраст</h3>
@@ -54,8 +54,8 @@
 <p>Пользуясь {APP}, ты соглашаешься не использовать его для незаконных целей, не пытаться нарушить его работу, получить доступ к чужим данным или обойти защитные механизмы, а также не отправлять ассистенту материалы, нарушающие права других людей.</p>
 
 <h3>7. Твои данные и их сохранность</h3>
-<ul><li>Записи дневника, заметки, отметки настроения, ответы на тесты и история чата хранятся в браузере на твоём устройстве. Мы их не видим.</li>
-<li>Если очистить данные браузера, удалить приложение или потерять устройство, эти записи могут пропасть. Поэтому советуем время от времени делать резервную копию: «Профиль» → «Экспорт данных».</li>
+<ul><li>Записи дневника, заметки, отметки настроения, ответы на тесты и история чата хранятся в браузере на твоём устройстве, а если ты вошёл(ла) через Google — ещё и в скрытой папке {APP} в твоём Google Диске, чтобы они были на всех твоих устройствах. Мы их не видим.</li>
+<li>Без входа через Google записи есть только на устройстве: если очистить данные браузера, удалить приложение или потерять устройство, они могут пропасть. Поэтому советуем входить через Google или время от времени делать резервную копию: «Профиль» → «Экспорт данных».</li>
 <li>Как мы обрабатываем имя, год рождения и данные аккаунта для входа, описано в <a href="#/legal/privacy">Политике конфиденциальности</a>.</li></ul>
 
 <h3>8. Права на материалы</h3>
@@ -82,13 +82,15 @@
     privacy: ['Политика конфиденциальности', `
 <p class="muted">Редакция от {DATE}</p>
 <p>Эта Политика объясняет, какие персональные данные обрабатывает {APP}, зачем, где они хранятся и как ими управлять. Она подготовлена в соответствии с Законом Республики Казахстан «О персональных данных и их защите» от 21 мая 2013 года № 94-V и Законом Республики Казахстан «Об искусственном интеллекте».</p>
-<p>Главный принцип {APP}: самое личное остаётся у тебя. Дневник, настроение и ответы на тесты мы не собираем — они хранятся только на твоём устройстве.</p>
+<p>Главный принцип {APP}: самое личное остаётся у тебя. Дневник, настроение и ответы на тесты мы не собираем — они хранятся на твоём устройстве и, если ты вошёл(ла) через Google, в твоём собственном Google Диске.</p>
 
 <h3>1. Кто обрабатывает данные</h3>
 <p>Собственник и оператор базы, содержащей персональные данные: {OPD}. Контакт для обращений по персональным данным: {MAIL}.</p>
 
-<h3>2. Что хранится только на твоём устройстве</h3>
-<p>Записи дневника и заметки, фото и голосовые заметки, отметки настроения, ответы на вопросы при знакомстве и на тесты, их результаты, избранное, история чата с ассистентом, настройки и PIN-код (в виде хэша). Эти данные хранятся в памяти браузера на твоём устройстве и не передаются оператору. Удалить их можно в любой момент: «Профиль» → «Удалить все данные».</p>
+<h3>2. Записи: на устройстве и в твоём Google Диске</h3>
+<p>Записи дневника и заметки, фото и голосовые заметки, отметки настроения, ответы на вопросы при знакомстве и на тесты, их результаты (в том числе колесо баланса), избранное, история чата с ассистентом и настройки хранятся в памяти браузера на твоём устройстве и не передаются оператору. PIN-код (в виде хэша) и напоминания остаются только на устройстве.</p>
+<p>Если ты вошёл(ла) через Google и разрешил(а) доступ к Google Диску, приложение хранит копию этих записей в скрытой папке {APP} в твоём Google Диске — так они появляются на всех устройствах, где ты вошёл(ла). Копия передаётся напрямую между твоим устройством и Google: сервер {APP} её не получает и не хранит, оператор её не просматривает. Папку не видно в списке файлов, она занимает место из бесплатного объёма твоего аккаунта Google. Google LLC хранит её на своих серверах (в том числе за пределами Республики Казахстан) по своим правилам.</p>
+<p>Удалить записи: «Профиль» → «Удалить все данные» — удаляет их с устройства и из Google Диска. «Выйти из аккаунта» убирает записи с устройства по твоему выбору, а копия в Google Диске остаётся. Также копию можно удалить в Google Диске: «Настройки» → «Управление приложениями» → {APP} → «Удалить скрытые данные приложения».</p>
 
 <h3>3. Какие данные мы обрабатываем</h3>
 <p>Только если ты сохранил(а) профиль и дал(а) согласие:</p>
@@ -116,13 +118,13 @@
 <h3>7. Чат с ассистентом на основе ИИ и трансграничная передача</h3>
 <ul><li>Ассистент доступен с 18 лет и включается только после отдельного согласия.</li>
 <li>Чтобы ответить, приложение передаёт через сервер {APP} текст последних сообщений разговора, имя и язык интерфейса в сервис Google Gemini (Google LLC и её аффилированные лица). Серверы Google находятся за пределами Республики Казахстан, поэтому это трансграничная передача персональных данных (статья 16 Закона № 94-V); она осуществляется на основании твоего согласия.</li>
-<li>Сервер {APP} не сохраняет переписку: история чата хранится только на твоём устройстве.</li>
+<li>Сервер {APP} не сохраняет переписку: история чата хранится на твоём устройстве (и в твоём Google Диске, если ты вошёл(ла) через Google).</li>
 <li>Google обрабатывает запросы по своим условиям. При бесплатном использовании Gemini API запросы и ответы могут использоваться Google для улучшения сервисов и просматриваться специалистами Google. Поэтому, пожалуйста, не пиши в чат полное имя, адрес, ИИН, номера документов и карт, пароли и подробные сведения о здоровье — для поддержки они не нужны.</li>
 <li>Согласие на работу ассистента можно отозвать в настройках: «Профиль» → «Аккаунт» → «Согласия». После этого ассистент будет отвечать только по встроенным сценариям.</li></ul>
 
 <h3>8. Кому ещё могут быть доступны данные</h3>
 <ul><li>Хостинг-провайдеры, которые обеспечивают работу сайта и сервера, — в объёме, необходимом для работы сервиса. Они обрабатывают технические сведения: IP-адрес, время запроса, тип браузера. Для защиты от злоупотреблений сервер ограничивает частоту запросов по IP-адресу и не сохраняет эти сведения в базе клиентов.</li>
-<li>Google LLC — сервис входа: подтверждает вход и передаёт нам идентификатор аккаунта, имя и email. Google обрабатывает данные по своим правилам.</li>
+<li>Google LLC — сервис входа: подтверждает вход и передаёт нам идентификатор аккаунта, имя и email. Если ты разрешил(а) доступ к Google Диску, Google также хранит копию твоих записей в твоём аккаунте (раздел 2). Google обрабатывает данные по своим правилам.</li>
 <li>Google — для чата с ИИ только с твоего согласия (раздел 7).</li>
 <li>Государственные органы — только в случаях и порядке, прямо предусмотренных законами Республики Казахстан.</li></ul>
 <p>Мы не продаём персональные данные и не передаём их рекламным сетям.</p>
@@ -190,7 +192,7 @@
 
 <h3>2. Пайдалану қалай басталады</h3>
 <ul><li>«Сақтап, бастау» батырмасын басу арқылы сен осы Ережелерді және <a href="#/legal/privacy">Құпиялылық саясатын</a> оқығаныңды және олармен келісетініңді растайсың.</li>
-<li>Қосымшаны профильді сақтамай-ақ пайдалануға болады: бұл жағдайда барлық деректер тек сенің құрылғыңда қалады.</li>
+<li>Қосымшаны кірмей-ақ пайдалануға болады: бұл жағдайда барлық деректер тек сенің құрылғыңда қалады.</li>
 <li>Егер Ережелермен келіспесең, сервисті пайдаланбауыңды өтінеміз.</li></ul>
 
 <h3>3. Жас шектеуі</h3>
@@ -217,8 +219,8 @@
 <p>{APP}-ті пайдалана отырып, сен оны заңсыз мақсаттарға пайдаланбауға, оның жұмысын бұзуға, бөтен деректерге қол жеткізуге немесе қорғаныс тетіктерін айналып өтуге тырыспауға, сондай-ақ көмекшіге басқа адамдардың құқықтарын бұзатын материалдар жібермеуге келісесің.</p>
 
 <h3>7. Деректерің және олардың сақталуы</h3>
-<ul><li>Күнделік жазбалары, жазбалар, көңіл-күй белгілері, тест жауаптары және чат тарихы сенің құрылғыңдағы браузерде сақталады. Біз оларды көрмейміз.</li>
-<li>Браузер деректерін тазаласаң, қосымшаны жойсаң немесе құрылғыңды жоғалтсаң, бұл жазбалар жоғалуы мүмкін. Сондықтан мезгіл-мезгіл резервтік көшірме жасап тұруға кеңес береміз: «Профиль» → «Деректерді экспорттау».</li>
+<ul><li>Күнделік жазбалары, жазбалар, көңіл-күй белгілері, тест жауаптары және чат тарихы сенің құрылғыңдағы браузерде сақталады, ал Google арқылы кірген болсаң — барлық құрылғыңда болуы үшін Google Дискіңдегі {APP}-тің жасырын қалтасында да сақталады. Біз оларды көрмейміз.</li>
+<li>Google арқылы кірмесең, жазбалар тек құрылғыда болады: браузер деректерін тазаласаң, қосымшаны жойсаң немесе құрылғыңды жоғалтсаң, олар жоғалуы мүмкін. Сондықтан Google арқылы кіруге немесе мезгіл-мезгіл резервтік көшірме жасап тұруға кеңес береміз: «Профиль» → «Деректерді экспорттау».</li>
 <li>Атыңды, туған жылыңды және кіруге арналған аккаунт деректерін қалай өңдейтініміз <a href="#/legal/privacy">Құпиялылық саясатында</a> сипатталған.</li></ul>
 
 <h3>8. Материалдарға құқықтар</h3>
@@ -245,13 +247,15 @@
     privacy: ['Құпиялылық саясаты', `
 <p class="muted">{DATE} редакциясы</p>
 <p>Бұл Саясат {APP} қандай дербес деректерді өңдейтінін, не үшін өңдейтінін, олардың қайда сақталатынын және оларды қалай басқаруға болатынын түсіндіреді. Ол «Дербес деректер және оларды қорғау туралы» 2013 жылғы 21 мамырдағы № 94-V Қазақстан Республикасының Заңына және «Жасанды интеллект туралы» Қазақстан Республикасының Заңына сәйкес дайындалған.</p>
-<p>{APP}-тің басты қағидаты: ең жеке нәрсе өзіңде қалады. Күнделікті, көңіл-күйді және тест жауаптарын біз жинамаймыз — олар тек сенің құрылғыңда сақталады.</p>
+<p>{APP}-тің басты қағидаты: ең жеке нәрсе өзіңде қалады. Күнделікті, көңіл-күйді және тест жауаптарын біз жинамаймыз — олар сенің құрылғыңда және, Google арқылы кірген болсаң, өзіңнің Google Дискіңде сақталады.</p>
 
 <h3>1. Деректерді кім өңдейді</h3>
 <p>Дербес деректер қамтылған базаның меншік иесі және операторы: {OPD}. Дербес деректер бойынша өтініштерге арналған байланыс: {MAIL}.</p>
 
-<h3>2. Тек құрылғыңда не сақталады</h3>
-<p>Күнделік жазбалары мен жазбалар, фотолар мен дауыстық жазбалар, көңіл-күй белгілері, танысу кезіндегі сұрақтарға және тестерге берілген жауаптар, олардың нәтижелері, таңдаулылар, көмекшімен чат тарихы, баптаулар және PIN-код (хэш түрінде). Бұл деректер құрылғыңдағы браузер жадында сақталады және операторға берілмейді. Оларды кез келген уақытта жоюға болады: «Профиль» → «Барлық деректерді жою».</p>
+<h3>2. Жазбалар: құрылғыңда және Google Дискіңде</h3>
+<p>Күнделік жазбалары мен жазбалар, фотолар мен дауыстық жазбалар, көңіл-күй белгілері, танысу кезіндегі сұрақтарға және тестерге берілген жауаптар, олардың нәтижелері (оның ішінде өмір балансының дөңгелегі), таңдаулылар, көмекшімен чат тарихы және баптаулар құрылғыңдағы браузер жадында сақталады және операторға берілмейді. PIN-код (хэш түрінде) және еске салғыштар тек құрылғыда қалады.</p>
+<p>Егер Google арқылы кіріп, Google Дискіге қол жеткізуге рұқсат берсең, қосымша бұл жазбалардың көшірмесін Google Дискіңдегі {APP}-тің жасырын қалтасында сақтайды — сонда олар сен кірген барлық құрылғыда көрінеді. Көшірме құрылғың мен Google арасында тікелей беріледі: {APP} сервері оны алмайды және сақтамайды, оператор оны қарамайды. Қалта файлдар тізімінде көрінбейді, ол Google аккаунтыңның тегін көлемінен орын алады. Google LLC оны өз серверлерінде (соның ішінде Қазақстан Республикасынан тыс жерлерде) өз ережелері бойынша сақтайды.</p>
+<p>Жазбаларды жою: «Профиль» → «Барлық деректерді жою» — оларды құрылғыдан да, Google Дискіден де жояды. «Аккаунттан шығу» сенің таңдауың бойынша жазбаларды құрылғыдан алып тастайды, ал Google Дискідегі көшірме сақталады. Көшірмені Google Дискіде де жоюға болады: «Баптаулар» → «Қолданбаларды басқару» → {APP} → «Қолданбаның жасырын деректерін жою».</p>
 
 <h3>3. Біз қандай деректерді өңдейміз</h3>
 <p>Тек профильді сақтап, келісім берген жағдайда ғана:</p>
@@ -279,13 +283,13 @@
 <h3>7. ЖИ-ге негізделген көмекшімен чат және трансшекаралық беру</h3>
 <ul><li>Көмекші 18 жастан бастап қолжетімді және тек бөлек келісімнен кейін қосылады.</li>
 <li>Жауап беру үшін қосымша {APP} сервері арқылы әңгіменің соңғы хабарламаларының мәтінін, атыңды және интерфейс тілін Google Gemini сервисіне (Google LLC және оның үлестес тұлғалары) жібереді. Google серверлері Қазақстан Республикасынан тыс жерде орналасқан, сондықтан бұл — дербес деректерді трансшекаралық беру (№ 94-V Заңның 16-бабы); ол сенің келісімің негізінде жүзеге асырылады.</li>
-<li>{APP} сервері хат алмасуды сақтамайды: чат тарихы тек құрылғыңда сақталады.</li>
+<li>{APP} сервері хат алмасуды сақтамайды: чат тарихы құрылғыңда (Google арқылы кірген болсаң, Google Дискіңде де) сақталады.</li>
 <li>Google сұрауларды өз шарттары бойынша өңдейді. Gemini API тегін пайдаланылғанда сұраулар мен жауаптарды Google өз сервистерін жетілдіру үшін пайдалануы және оларды Google мамандары қарап шығуы мүмкін. Сондықтан чатқа толық аты-жөніңді, мекенжайыңды, ЖСН-ді, құжаттар мен карталардың нөмірлерін, құпиясөздерді және денсаулық туралы толық мәліметтерді жазба — қолдау үшін олар қажет емес.</li>
 <li>Көмекші жұмысына берілген келісімді баптауларда кері қайтаруға болады: «Профиль» → «Аккаунт» → «Келісімдер». Осыдан кейін көмекші тек кіріктірілген сценарийлер бойынша жауап береді.</li></ul>
 
 <h3>8. Деректер тағы кімге қолжетімді болуы мүмкін</h3>
 <ul><li>Сайт пен сервердің жұмысын қамтамасыз ететін хостинг-провайдерлерге — сервис жұмысына қажетті көлемде. Олар техникалық мәліметтерді өңдейді: IP-мекенжай, сұрау уақыты, браузер түрі. Теріс пайдаланудан қорғау үшін сервер IP-мекенжай бойынша сұраулар жиілігін шектейді және бұл мәліметтерді клиенттер базасында сақтамайды.</li>
-<li>Google LLC — кіру сервисі: кіруді растайды және бізге аккаунт идентификаторын, атыңды және email-ды береді. Google деректерді өз ережелері бойынша өңдейді.</li>
+<li>Google LLC — кіру сервисі: кіруді растайды және бізге аккаунт идентификаторын, атыңды және email-ды береді. Google Дискіге рұқсат берген болсаң, Google жазбаларыңның көшірмесін де сенің аккаунтыңда сақтайды (2-бөлім). Google деректерді өз ережелері бойынша өңдейді.</li>
 <li>Google-ға — ЖИ-мен чат үшін тек сенің келісіміңмен (7-бөлім).</li>
 <li>Мемлекеттік органдарға — тек Қазақстан Республикасының заңдарында тікелей көзделген жағдайларда және тәртіппен.</li></ul>
 <p>Біз дербес деректерді сатпаймыз және оларды жарнама желілеріне бермейміз.</p>
@@ -353,7 +357,7 @@
 
 <h3>2. Getting started</h3>
 <ul><li>By tapping “Save and start”, you confirm that you have read and agree to these Terms and the <a href="#/legal/privacy">Privacy Policy</a>.</li>
-<li>You can also use the app without saving a profile: then all data stays only on your device.</li>
+<li>You can also use the app without signing in: then all data stays only on your device.</li>
 <li>If you do not agree with the Terms, please do not use the service.</li></ul>
 
 <h3>3. Age</h3>
@@ -380,8 +384,8 @@
 <p>By using {APP}, you agree not to use it for unlawful purposes, not to try to disrupt it, access other people’s data or bypass its safeguards, and not to send the assistant material that infringes other people’s rights.</p>
 
 <h3>7. Your data and keeping it safe</h3>
-<ul><li>Journal entries, notes, mood check-ins, test answers and chat history are stored in the browser on your device. We cannot see them.</li>
-<li>If you clear your browser data, uninstall the app or lose your device, these entries may be lost. So we recommend making a backup from time to time: Profile → Export data.</li>
+<ul><li>Journal entries, notes, mood check-ins, test answers and chat history are stored in the browser on your device and, if you signed in with Google, also in a hidden {APP} folder in your Google Drive, so they are on all your devices. We cannot see them.</li>
+<li>Without signing in with Google, entries exist only on the device: if you clear your browser data, uninstall the app or lose your device, they may be lost. So we recommend signing in with Google or making a backup from time to time: Profile → Export data.</li>
 <li>How we process your name, year of birth and sign-in account details is described in the <a href="#/legal/privacy">Privacy Policy</a>.</li></ul>
 
 <h3>8. Rights to the content</h3>
@@ -408,13 +412,15 @@
     privacy: ['Privacy Policy', `
 <p class="muted">Version of {DATE}</p>
 <p>This Policy explains what personal data {APP} processes, why, where it is stored and how you can manage it. It was prepared in accordance with Law of the Republic of Kazakhstan No. 94-V “On Personal Data and Their Protection” of 21 May 2013 and the Law of the Republic of Kazakhstan “On Artificial Intelligence”.</p>
-<p>The main principle of {APP}: the most personal things stay with you. We do not collect your journal, moods or test answers — they are stored only on your device.</p>
+<p>The main principle of {APP}: the most personal things stay with you. We do not collect your journal, moods or test answers — they are stored on your device and, if you signed in with Google, in your own Google Drive.</p>
 
 <h3>1. Who processes the data</h3>
 <p>Owner and operator of the database containing personal data: {OPD}. Contact for personal data requests: {MAIL}.</p>
 
-<h3>2. What stays only on your device</h3>
-<p>Journal entries and notes, photos and voice notes, mood check-ins, answers to the onboarding questions and tests, their results, favourites, chat history with the assistant, settings and your PIN (as a hash). This data is kept in your browser’s storage on your device and is not sent to the operator. You can delete it at any time: Profile → Delete all data.</p>
+<h3>2. Entries: on your device and in your Google Drive</h3>
+<p>Journal entries and notes, photos and voice notes, mood check-ins, answers to the onboarding questions and tests, their results (including the life balance wheel), favourites, chat history with the assistant and settings are kept in your browser’s storage on your device and are not sent to the operator. Your PIN (as a hash) and reminders stay only on the device.</p>
+<p>If you signed in with Google and allowed access to Google Drive, the app keeps a copy of these entries in a hidden {APP} folder in your Google Drive, so they appear on every device where you sign in. The copy travels directly between your device and Google: the {APP} server does not receive or store it, and the operator does not look at it. The folder is not shown in your file list and uses space from your Google account’s free storage. Google LLC stores it on its servers (including outside the Republic of Kazakhstan) under its own rules.</p>
+<p>To delete entries: Profile → Delete all data removes them from the device and from Google Drive. Sign out removes entries from the device if you choose so, while the copy in Google Drive stays. You can also delete the copy in Google Drive: Settings → Manage apps → {APP} → Delete hidden app data.</p>
 
 <h3>3. What data we process</h3>
 <p>Only if you saved a profile and gave consent:</p>
@@ -442,13 +448,13 @@
 <h3>7. Chat with the AI assistant and cross-border transfer</h3>
 <ul><li>The assistant is available from the age of 18 and is switched on only after a separate consent.</li>
 <li>To reply, the app sends the text of the latest messages in the conversation, your name and the interface language through the {APP} server to Google Gemini (Google LLC and its affiliates). Google’s servers are located outside the Republic of Kazakhstan, so this is a cross-border transfer of personal data (Article 16 of Law No. 94-V); it is carried out on the basis of your consent.</li>
-<li>The {APP} server does not store the conversation: chat history is kept only on your device.</li>
+<li>The {APP} server does not store the conversation: chat history is kept on your device (and in your Google Drive if you signed in with Google).</li>
 <li>Google processes requests under its own terms. When the Gemini API is used free of charge, Google may use prompts and replies to improve its services, and Google reviewers may read them. So please do not write your full name, address, IIN, document or card numbers, passwords or detailed health information in the chat — they are not needed for support.</li>
 <li>You can withdraw your consent to the assistant in settings: Profile → Account → Consents. After that the assistant will only reply with built-in scenarios.</li></ul>
 
 <h3>8. Who else may have access to the data</h3>
 <ul><li>Hosting providers that run the website and server — to the extent needed for the service. They process technical information: IP address, time of request, browser type. To prevent abuse, the server limits the number of requests per IP address and does not store this information in the client database.</li>
-<li>Google LLC — the sign-in service: it confirms your sign-in and gives us the account ID, your name and email. Google processes data under its own rules.</li>
+<li>Google LLC — the sign-in service: it confirms your sign-in and gives us the account ID, your name and email. If you allowed access to Google Drive, Google also keeps a copy of your entries in your account (section 2). Google processes data under its own rules.</li>
 <li>Google — for the AI chat, only with your consent (section 7).</li>
 <li>Government authorities — only in the cases and manner expressly provided for by the laws of the Republic of Kazakhstan.</li></ul>
 <p>We do not sell personal data or share it with advertising networks.</p>

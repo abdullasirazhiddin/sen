@@ -124,7 +124,7 @@
           <div class="mt20">${SJ.authButtons('login')}</div>
           <div class="or-line mt20"><span>или</span></div>
           <button class="btn btn-ghost mt12" data-act="pick">${I('upload', 'sm')} Восстановить из файла</button>
-          <p class="xs faint center-t mt12">Дневник, настроение и заметки хранятся только на устройстве — перенести их можно файлом резервной копии из раздела «Экспорт данных».</p>`,
+          <p class="xs faint center-t mt12">${SJ.syncAvailable() ? 'После входа через Google записи загрузятся из твоего Google Диска.' : 'Дневник, настроение и заметки хранятся только на устройстве — перенести их можно файлом резервной копии из раздела «Экспорт данных».'}</p>`,
           {
             login: async (b, e, close) => { const who = await SJ.authWith(b.dataset.p, b); if (!who) return; close(); await SJ.loginDone(who); },
             pick: (b, e, close) => { close(); document.getElementById('restoreFile').click(); },
@@ -376,7 +376,7 @@
       const cs = c.consents || {};
       return `<div class="glow soft"></div><div class="flex-screen">${later ? SJ.topbar() : progress(C.quiz.length + 5)}
         <h1 class="h1 mt8">${later ? 'Профиль Sen Jurek' : 'Сохрани свой профиль'}</h1>
-        <p class="muted mt8">Войди через удобный сервис — так сохранятся имя, год рождения и настройки, и ты сможешь войти с другого устройства. Дневник, заметки и ответы на тесты остаются только на этом устройстве.</p>
+        <p class="muted mt8" data-sync-note>${syncNoteText()}</p>
         ${signed ? `<div class="auth-who mt20"><span class="auth-ic auth-${c.provider}">${SJ.providerLogo(c.provider)}</span><span class="grow"><b>Вход через ${SJ.providerName(c.provider)}</b><span class="small muted" translate="no">${E(c.email || c.authName || '')}</span></span><button class="link small" data-act="switch">Сменить</button></div>` : ''}
         <div class="consents mt20">
           ${box('c-docs', `Я прочитал(а) и принимаю документы: ${doc('legal/terms', 'Правила')} и ${doc('legal/privacy', 'Политика конфиденциальности')}`, true, had)}
@@ -388,23 +388,24 @@
           ${later ? '' : '<button class="link small skip-link" data-act="skip">Продолжить без сохранения</button>'}</div></div>`;
     },
     mount(el) {
-      SJ.authPrepare();
+      SJ.authPrepare().then(() => { const n = el.querySelector('[data-sync-note]'); if (n) n.textContent = SJ.t ? SJ.t(syncNoteText()) : syncNoteText(); });
       el.addEventListener('change', (e) => { const l = e.target.closest('.consent'); if (l && e.target.checked) l.classList.remove('need'); });
     },
     actions: {
       doc: (t) => SJ.showLegal(t.dataset.doc.split('/')[1]),
       auth: async (t) => {
         if (!consentsOk()) return;
-        const who = await SJ.authWith(t.dataset.p, t);
+        const news = !!SJ.current.el.querySelector('#c-news').checked;
+        const who = await SJ.authWith(t.dataset.p, t, { ctx: 'auth', news, later: !!SJ.state.onboarded });
         if (!who) return;
         SJ.applyIdentity(who);
         if (!SJ.state.profile.name && who.name) SJ.state.profile.name = who.name;
         saveProfile();
       },
       save: () => { if (consentsOk()) saveProfile(); },
-      switch: () => { const c = SJ.state.client || {}; ['id', 'token', 'provider', 'email', 'authName', 'signedInAt'].forEach((k) => delete c[k]); SJ.save(true); SJ.refresh(); },
+      switch: () => SJ.signOutFlow(),
       skip: async () => {
-        const ok = await SJ.confirm({ title: 'Продолжить без сохранения?', text: 'Всё будет работать, но данные останутся только на этом устройстве, и войти с другого устройства не получится. Сохранить профиль можно позже в настройках.', ok: 'Продолжить', cancel: 'Назад' });
+        const ok = await SJ.confirm({ title: 'Продолжить без сохранения?', text: 'Всё будет работать, но записи останутся только на этом устройстве, и открыть их на другом устройстве не получится. Войти можно позже в настройках.', ok: 'Продолжить', cancel: 'Назад' });
         if (ok) finishOnboarding();
       },
     },
@@ -416,17 +417,28 @@
     if (miss.length) { SJ.toast('Отметь обязательные согласия'); SJ.vibrate && SJ.vibrate(30); }
     return !miss.length;
   }
-  function saveProfile() {
-    const st = SJ.state, el = SJ.current.el, now = new Date().toISOString(), minor = SJ.isMinor();
+  /* согласия, отмеченные на экране (или переданные после возвращения со страницы Google) */
+  SJ.saveConsents = ({ news }) => {
+    const st = SJ.state, now = new Date().toISOString(), minor = SJ.isMinor();
     const old = (st.client && st.client.consents) || {};
     st.client.consents = {
       docs: SJ.LEGAL_VERSION, docsAt: old.docs === SJ.LEGAL_VERSION && old.docsAt ? old.docsAt : now, pd: old.pd || now,
-      parent: minor ? old.parent || now : '', news: el.querySelector('#c-news').checked ? old.news || now : '', ai: st.chatAiConsent || '',
+      parent: minor ? old.parent || now : '', news: news ? old.news || now : '', ai: st.chatAiConsent || '',
     };
     st.client.withdrawn = false; st.client.syncedFp = '';
     SJ.save(true);
     SJ.syncClient && SJ.syncClient();
+  };
+  function saveProfile() {
+    const st = SJ.state;
+    SJ.saveConsents({ news: SJ.current.el.querySelector('#c-news').checked });
+    if (SJ.syncOn && SJ.syncOn()) SJ.sync.run();
     if (st.onboarded) { SJ.toast('Профиль сохранён'); SJ.back('account'); } else finishOnboarding();
+  }
+  function syncNoteText() {
+    return SJ.syncAvailable && SJ.syncAvailable()
+      ? 'Войди через Google — записи, заметки с аудио, тесты и колесо баланса сохранятся в скрытой папке Sen Jurek в твоём Google Диске и появятся на других устройствах после входа. Мы эти записи не видим.'
+      : 'Войди через удобный сервис — так сохранятся имя, год рождения и настройки, и ты сможешь войти с другого устройства. Дневник, заметки и ответы на тесты остаются только на этом устройстве.';
   }
 
   /* ---------- PIN-блокировка ---------- */
@@ -448,7 +460,7 @@
       },
       del: () => { const el = SJ.current.el; el._pin = el._pin.slice(0, -1); paint(el); },
       forgot: async () => {
-        const ok = await SJ.confirm({ title: 'Сбросить PIN?', text: 'Восстановить PIN нельзя — данные хранятся только на устройстве. Можно удалить все данные и начать заново.', ok: 'Удалить данные и начать заново', cancel: 'Отмена' });
+        const ok = await SJ.confirm({ title: 'Сбросить PIN?', text: SJ.syncOn && SJ.syncOn() ? 'Восстановить PIN нельзя. Можно удалить записи с этого устройства и начать заново — копия в Google Диске останется, и после входа через Google записи вернутся.' : 'Восстановить PIN нельзя — данные хранятся только на устройстве. Можно удалить все данные и начать заново.', ok: 'Удалить данные и начать заново', cancel: 'Отмена' });
         if (ok) { await SJ.resetAll(); SJ._unlocked = true; SJ.reset('splash'); }
       },
     },

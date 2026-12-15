@@ -14,11 +14,18 @@
                           ключ подписи выводится из GEMINI_API_KEY (он уже есть на сервере). Если когда-нибудь
                           меняете ключ Gemini, сначала задайте AUTH_SECRET — иначе сохранённые профили станут недоступны.
      FACEBOOK_APP_SECRET  секрет приложения Meta. Без него токен Facebook проверяется запросом /app.
+     GOOGLE_CLIENT_SECRET секрет клиента OAuth Google. С ним включается синхронизация записей через
+                          скрытую папку приложения в Google Диске пользователя (без него — только вход).
    Если сервис не настроен, его кнопка показывает «пока не подключён».
 
    Запросы:
      GET                                  — какие сервисы подключены (публичные идентификаторы)
      POST { provider, token, nonce?, name? } → { ok, provider, id, token, email, name }
+     POST { provider: 'google', code, redirectUri } → то же + drive: { at, exp, rt, ok }
+     POST { action: 'refresh', id, token, rt }       → { ok, at, exp } — новый токен Google Диска
+
+   Записи пользователя этот сервер не получает: приложение обменивается ими с Google Диском напрямую.
+   Ключ обновления Google (refresh token) не хранится: он зашифрован и лежит только у пользователя.
    ========================================================= */
 
 /* Публичные идентификаторы (не секреты — их видит любой посетитель страницы входа).
@@ -137,6 +144,45 @@ async function apple(env, d) {
   return { sub: String(body.sub), email: okEmail(body.email), name: clip(d.name, 60) };
 }
 
+/* ---------- Google Диск: код входа → токены, обновление токена без базы данных ---------- */
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+const syncReady = (env) => !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+const b64url = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function rtKey(env) {
+  const raw = await crypto.subtle.digest('SHA-256', enc.encode('sen-jurek-drive-rt/v1:' + authSecret(env)));
+  return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+}
+/* refresh token шифруется и привязывается к профилю: без ключа профиля он бесполезен */
+async function sealRt(env, id, rt) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(id) }, await rtKey(env), enc.encode(rt)));
+  const out = new Uint8Array(iv.length + ct.length); out.set(iv); out.set(ct, iv.length);
+  return b64url(out);
+}
+async function openRt(env, id, sealed) {
+  const b = b64bytes(sealed);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: enc.encode(id) }, await rtKey(env), b.slice(12));
+  return new TextDecoder().decode(pt);
+}
+async function tokenCall(env, params) {
+  const r = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: timeout(),
+    body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, ...params }),
+  });
+  const t = await r.json().catch(() => ({}));
+  return { ok: r.ok && !!t.access_token, t };
+}
+async function googleCode(env, d, host) {
+  let redirect;
+  try { redirect = new URL(String(d.redirectUri || '')); } catch (e) { throw new Error('Неверный запрос входа'); }
+  if (redirect.host !== host || !/^https?:$/.test(redirect.protocol)) throw new Error('Неверный запрос входа');
+  const { ok, t } = await tokenCall(env, { code: d.code, redirect_uri: redirect.href, grant_type: 'authorization_code' });
+  if (!ok) throw new Error('Google не подтвердил вход');
+  const who = await google(env, { token: t.access_token });
+  const granted = String(t.scope || '').split(' ').includes(DRIVE_SCOPE);
+  return { who, drive: { at: t.access_token, exp: Date.now() + (+t.expires_in || 3600) * 1000, rt: t.refresh_token || '', ok: granted && !!t.refresh_token } };
+}
+
 const PROVIDERS = {
   google: { ready: (e) => !!e.GOOGLE_CLIENT_ID, pub: (e) => e.GOOGLE_CLIENT_ID, check: google },
   facebook: { ready: (e) => !!e.FACEBOOK_APP_ID, pub: (e) => e.FACEBOOK_APP_ID, check: facebook },
@@ -149,6 +195,7 @@ export async function handleAuth(request, rawEnv = {}, ip = '') {
   if (request.method === 'GET') {
     const out = { ok: true };
     for (const [k, p] of Object.entries(PROVIDERS)) out[k] = secretOk && enabled(env).includes(k) && p.ready(env) ? String(p.pub(env)) : null;
+    out.googleSync = !!out.google && syncReady(env);
     return json(200, out);
   }
   if (request.method !== 'POST') return json(405, { error: 'Метод не поддерживается' });
@@ -156,12 +203,39 @@ export async function handleAuth(request, rawEnv = {}, ip = '') {
   const origin = request.headers.get('origin');
   const host = request.headers.get('host');
   if (origin && host && new URL(origin).host !== host) return json(403, { error: 'Запрос с чужого сайта' });
-  if (!rateOk(ip || 'unknown')) return json(429, { error: 'Слишком много попыток входа. Попробуй позже.' });
-
   const raw = await request.text();
   if (raw.length > 8192) return json(413, { error: 'Слишком большой запрос' });
   let d;
   try { d = JSON.parse(raw); } catch (e) { return json(400, { error: 'Неверный формат запроса' }); }
+
+  /* новый токен Google Диска для синхронизации (раз в час на устройство) */
+  if (d && d.action === 'refresh') {
+    if (!rateOk('r:' + (ip || 'unknown'), 600)) return json(429, { error: 'Слишком много запросов. Попробуй позже.' });
+    if (!secretOk || !syncReady(env)) return json(503, { error: 'Синхронизация пока не подключена', code: 'off' });
+    if (typeof d.rt !== 'string' || d.rt.length > 2048 || !(await verifyProof(env, String(d.id || ''), d.token))) return json(401, { error: 'Войди снова', code: 'revoked' });
+    let rt;
+    try { rt = await openRt(env, String(d.id), d.rt); } catch (e) { return json(401, { error: 'Войди снова', code: 'revoked' }); }
+    const { ok, t } = await tokenCall(env, { refresh_token: rt, grant_type: 'refresh_token' }).catch(() => ({ ok: false, t: {} }));
+    if (!ok) return t.error === 'invalid_grant' ? json(401, { error: 'Доступ к Google Диску отозван — войди снова', code: 'revoked' }) : json(502, { error: 'Google недоступен. Попробуй позже.', code: 'temp' });
+    return json(200, { ok: true, at: t.access_token, exp: Date.now() + (+t.expires_in || 3600) * 1000 });
+  }
+
+  if (!rateOk(ip || 'unknown')) return json(429, { error: 'Слишком много попыток входа. Попробуй позже.' });
+
+  /* вход Google с кодом: заодно выдаются токены для Google Диска */
+  if (d && d.provider === 'google' && typeof d.code === 'string') {
+    if (d.code.length < 10 || d.code.length > 2048) return json(400, { error: 'Неверный запрос входа' });
+    if (!secretOk || !enabled(env).includes('google') || !syncReady(env)) return json(503, { error: 'Этот способ входа пока не подключён' });
+    try {
+      const { who, drive } = await googleCode(env, d, host || new URL(request.url).host);
+      const id = await identityId('google', who.sub);
+      if (drive.rt) drive.rt = await sealRt(env, id, drive.rt);
+      return json(200, { ok: true, provider: 'google', id, token: await proofFor(env, id), email: who.email, name: who.name, drive });
+    } catch (e) {
+      return json(401, { error: e.message || 'Не удалось подтвердить вход' });
+    }
+  }
+
   const p = PROVIDERS[d && d.provider];
   if (!p || typeof d.token !== 'string' || d.token.length < 20 || d.token.length > 4096) return json(400, { error: 'Неверный запрос входа' });
   if (!secretOk || !enabled(env).includes(d.provider) || !p.ready(env)) return json(503, { error: 'Этот способ входа пока не подключён' });

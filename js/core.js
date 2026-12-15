@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const SJ = (window.SJ = window.SJ || {});
-  SJ.version = '1.5.0';
+  SJ.version = '1.6.0';
   const KEY = 'senjurek.v1';
 
   /* ---------------- Утилиты ---------------- */
@@ -83,6 +83,8 @@
     SJ.state = merge(DEFAULTS(), raw || {});
     if (!SJ.state.settings.country || !(window.SJ_CONFIG.helplines || {})[SJ.state.settings.country]) SJ.state.settings.country = SJ.guessCountry();
   };
+  /* дополнить состояние значениями по умолчанию (например, после загрузки из Google Диска) */
+  SJ.normalize = (raw) => merge(DEFAULTS(), raw || {});
   /* страна по умолчанию — по часовому поясу устройства */
   SJ.guessCountry = () => {
     let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
@@ -138,14 +140,19 @@
     { enableHighAccuracy: false, timeout: 15000, maximumAge: 6 * 3600e3 });
   });
   let saveT = null;
-  SJ.save = (now) => {
+  SJ.editSeq = 0; // растёт при каждом изменении записей — синхронизация так видит правки, сделанные во время обмена
+  /* quiet — служебное сохранение (токены, итог синхронизации): не запускает новую синхронизацию */
+  SJ.save = (now, quiet) => {
     clearTimeout(saveT);
     const doit = () => { try { localStorage.setItem(KEY, JSON.stringify(SJ.state)); } catch (e) { SJ.toast('Не удалось сохранить: память браузера заполнена'); } };
     if (now) doit(); else saveT = setTimeout(doit, 150);
+    if (quiet) return;
+    SJ.editSeq++;
     if (SJ.syncSoon && SJ.state.client && SJ.state.client.id) SJ.syncSoon();
+    if (SJ.sync && SJ.sync.soon) SJ.sync.soon();
   };
   window.addEventListener('pagehide', () => SJ.save(true));
-  SJ.resetAll = async () => { localStorage.removeItem(KEY); await SJ.media.clear(); SJ.load(); };
+  SJ.resetAll = async () => { localStorage.removeItem(KEY); localStorage.removeItem('senjurek.syncbase'); await SJ.media.clear(); SJ.load(); };
 
   /* ---------------- Медиа (IndexedDB) ---------------- */
   SJ.media = {
@@ -166,6 +173,7 @@
     async url(id) { if (this._urls[id]) return this._urls[id]; const b = await this.get(id); if (!b) return ''; return (this._urls[id] = URL.createObjectURL(b)); },
     async del(id) { if (!id) return; try { await this._tx('readwrite', (st) => st.delete(id)); } catch (e) {} if (this._urls[id]) { URL.revokeObjectURL(this._urls[id]); delete this._urls[id]; } },
     async all() { return (await this._tx('readonly', (st) => st.getAll())) || []; },
+    async keys() { return (await this._tx('readonly', (st) => st.getAllKeys())) || []; },
     async clear() { try { await this._tx('readwrite', (st) => st.clear()); } catch (e) {} },
   };
   SJ.compressImage = (file, max = 1280) => new Promise((res) => {
@@ -528,6 +536,7 @@
     const data = JSON.parse(await file.text());
     if (!data || data.app !== 'sen-jurek' || !data.state) throw new Error('Это не файл резервной копии Sen Jurek');
     await SJ.media.clear();
+    localStorage.removeItem('senjurek.syncbase'); // после восстановления из файла — объединить с Google Диском, ничего не удаляя
     for (const m of data.media || []) { const b = await (await fetch(m.data)).blob(); await SJ.media.put(b, m.id); }
     SJ.state = merge(DEFAULTS(), data.state); SJ.save(true);
   };

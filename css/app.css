@@ -915,3 +915,9 @@ a.btn{text-decoration:none}
 .auth-done-who{display:flex;flex-direction:column;gap:2px;margin-top:8px;font-size:15px}
 .auth-done-who span{color:var(--ink-2);font-size:14px}
 .auth-ic.auth-facebook{color:#1877F2}
+
+/* ---------- Ожидание: вход и синхронизация ---------- */
+.sj-busy{position:absolute;inset:0;z-index:80;display:grid;place-items:center;background:rgba(245,244,240,.72);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+[data-theme="dark"] .sj-busy{background:rgba(20,20,20,.6)}
+.sj-busy-card{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);font-weight:600;font-size:15px;max-width:80%}
+.sj-spin{width:20px;height:20px;border-radius:50%;border:2.5px solid var(--brand-soft,#DDE8C8);border-top-color:var(--brand-deep,#6B8F3A);animation:spin .8s linear infinite;flex:none}

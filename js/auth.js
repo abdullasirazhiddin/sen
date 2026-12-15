@@ -5,6 +5,10 @@
    Код для Facebook и Apple ID оставлен выключенным: чтобы включить их позже,
    добавьте 'facebook' и/или 'apple' в PROVIDERS ниже и задайте ключи на сервере.
 
+   Если на сервере задан GOOGLE_CLIENT_SECRET (googleSync), вход Google идёт переходом на страницу Google
+   и обратно (без всплывающего окна) и заодно даёт доступ к скрытой папке приложения в Google Диске —
+   так записи синхронизируются между устройствами (js/sync.js).
+
    Публичные идентификаторы сервисов приходят с сервера (GET api/auth). Токен сервиса проверяет
    сервер (POST api/auth) и возвращает подтверждённую личность: идентификатор профиля, ключ доступа,
    email и имя. Пароль от аккаунта приложение никогда не видит — вход идёт в окне самого сервиса.
@@ -73,7 +77,7 @@
 
   let fbInit = null, appleInit = null;
   const READY = {
-    google: () => load('https://accounts.google.com/gsi/client'),
+    google: (id, c) => (c && c.googleSync ? Promise.resolve() : load('https://accounts.google.com/gsi/client')),
     facebook: (appId) => fbInit || (fbInit = load(`https://connect.facebook.net/${loc()}/sdk.js`).then(() => {
       window.FB.init({ appId, version: 'v21.0', cookie: false, xfbml: false });
     }).catch((e) => { fbInit = null; throw e; })),
@@ -90,7 +94,7 @@
   };
   SJ.authPrepare = () => getCfg().then((c) => {
     known = c; hideOff();
-    SJ.authProviders().forEach((p) => c[p] && READY[p](c[p]).catch(() => {}));
+    SJ.authProviders().forEach((p) => c[p] && READY[p](c[p], c).catch(() => {}));
     return c;
   });
 
@@ -119,11 +123,74 @@
     },
   };
 
+  /* ---------- вход Google с синхронизацией: переход на страницу Google и обратно ---------- */
+  const PK = 'senjurek.authPending';
+  const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+  const redirectUri = () => location.origin + '/';
+  const startRedirect = (clientId, ctx) => {
+    const state = rnd();
+    try { localStorage.setItem(PK, JSON.stringify(Object.assign({ state, at: Date.now(), hash: location.hash || '#/welcome' }, ctx || {}))); } catch (e) {}
+    const q = new URLSearchParams({
+      client_id: clientId, redirect_uri: redirectUri(), response_type: 'code', state,
+      scope: 'openid email profile ' + DRIVE_SCOPE, access_type: 'offline', prompt: 'consent select_account', include_granted_scopes: 'true',
+    });
+    location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + q);
+    return new Promise(() => {}); // страница уходит на Google
+  };
+  SJ.syncAvailable = () => !!(known && known.googleSync);
+
+  /* возвращение со страницы Google: убрать код из адреса и закончить вход.
+     Вызывается при запуске до первой отрисовки; возвращает Promise или null. */
+  SJ.authResume = () => {
+    const q = new URLSearchParams(location.search);
+    const code = q.get('code'), state = q.get('state'), err = q.get('error');
+    if (!state || (!code && !err)) return null;
+    let pend = null;
+    try { pend = JSON.parse(localStorage.getItem(PK) || 'null'); localStorage.removeItem(PK); } catch (e) {}
+    const ok = pend && pend.state === state && Date.now() - pend.at < 30 * 60e3;
+    history.replaceState(null, '', location.pathname + (ok && /^#\//.test(pend.hash) ? pend.hash : '#/splash'));
+    if (!ok) return Promise.resolve(SJ.toast('Вход не завершён. Попробуй ещё раз.'));
+    if (err) return Promise.resolve(err === 'access_denied' ? null : SJ.toast('Google не подтвердил вход'));
+    return (async () => {
+      SJ.busy && SJ.busy(true, 'Входим через Google…');
+      let d = {};
+      try {
+        const v = await fetch(EP, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider: 'google', code, redirectUri: redirectUri() }) });
+        d = await v.json().catch(() => ({}));
+        if (!v.ok || !d.ok) throw new Error(d.error || 'Не удалось подтвердить вход');
+      } catch (e) { SJ.busy && SJ.busy(false); SJ.toast(e.message && !/fetch/i.test(e.message) ? e.message : 'Не удалось войти. Проверь интернет.'); return; }
+      try { await (AFTER[pend.ctx] || AFTER.login)(d, pend); } finally { SJ.busy && SJ.busy(false); }
+    })();
+  };
+  /* что делать после возвращения: зависит от того, где нажали «Войти» */
+  const AFTER = {
+    login: (who) => SJ.loginDone(who),
+    auth: async (who, pend) => {
+      SJ.applyIdentity(who);
+      if (!SJ.state.profile.name && who.name) SJ.state.profile.name = who.name;
+      if (SJ.saveConsents) SJ.saveConsents({ news: !!pend.news });
+      if (SJ.syncOn()) await SJ.sync.run({ initial: true });
+      if (SJ.state.onboarded && pend.later) { SJ.toast('Профиль сохранён'); SJ.reset('account'); }
+      else { SJ.state.onboarded = true; SJ.save(true); SJ.reset('plan'); }
+      syncNote(who);
+    },
+    reconnect: async (who) => {
+      const c = SJ.state.client || {};
+      if (c.id && c.id !== who.id) { SJ.toast('Это другой аккаунт Google. Выйди из аккаунта, чтобы войти в другой.'); return; }
+      SJ.applyIdentity(who);
+      if (SJ.syncOn()) { await SJ.sync.run(); SJ.toast('Синхронизация с Google Диском включена'); } else syncNote(who);
+      SJ.refresh();
+    },
+  };
+  /* пользователь не разрешил доступ к Google Диску (галочка на странице Google) */
+  const syncNote = (who) => { if (who && who.drive && !who.drive.ok) setTimeout(() => SJ.toast('Без доступа к Google Диску записи останутся только на этом устройстве'), 600); };
+
   /* вход: окно сервиса → проверка на сервере → { provider, id, token, email, name } */
-  SJ.signIn = async (p) => {
+  SJ.signIn = async (p, ctx) => {
     const c = await getCfg();
     if (!PROV[p] || !c[p]) throw Object.assign(new Error(`Вход через ${PROV[p] ? PROV[p].name : p} пока не подключён`), { code: 'off' });
-    await READY[p](c[p]);
+    if (p === 'google' && c.googleSync) return startRedirect(c.google, ctx);
+    await READY[p](c[p], c);
     const r = await FLOW[p](c[p]);
     const v = await fetch(EP, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ provider: p, token: r.token, nonce: r.nonce || '', name: r.name || '' }) }).catch(() => null);
     const d = v ? await v.json().catch(() => ({})) : {};
@@ -132,9 +199,9 @@
   };
 
   /* то же с индикатором на кнопке и понятными сообщениями; при отмене — тихо */
-  SJ.authWith = async (p, btn) => {
+  SJ.authWith = async (p, btn, ctx) => {
     if (btn) { if (btn.classList.contains('busy')) return null; btn.classList.add('busy'); }
-    try { return await SJ.signIn(p); }
+    try { return await SJ.signIn(p, ctx); }
     catch (e) { if (e.code !== 'cancel') SJ.toast(e.message || 'Не удалось войти'); return null; }
     finally { if (btn) btn.classList.remove('busy'); }
   };
@@ -146,6 +213,7 @@
       id: who.id, token: who.token, provider: who.provider, email: who.email || '', authName: who.name || '',
       signedInAt: new Date().toISOString(), withdrawn: false, pendingDelete: false, syncedFp: '',
     });
+    if (who.drive) st.client.drive = { at: who.drive.at || '', exp: who.drive.exp || 0, rt: who.drive.rt || '', ok: !!who.drive.ok };
     delete st.client.contact; delete st.client.contactType; delete st.client.contactOwner;
     SJ.save(true);
   };
@@ -155,6 +223,17 @@
   SJ.loginDone = async (who) => {
     const st = SJ.state;
     SJ.applyIdentity(who);
+    /* записи из Google Диска: если знакомство уже пройдено на другом устройстве — сразу в приложение */
+    if (SJ.syncOn && SJ.syncOn()) {
+      SJ.busy && SJ.busy(true, 'Загружаем твои записи…');
+      try { await SJ.sync.run({ initial: true }); } finally { SJ.busy && SJ.busy(false); }
+      if (SJ.state.onboarded) {
+        SJ.reset('plan');
+        setTimeout(() => SJ.toast(SJ.state.profile.name ? `С возвращением, ${SJ.state.profile.name}!` : 'Записи загружены'), 400);
+        return;
+      }
+    }
+    syncNote(who);
     const prof = SJ.fetchProfile ? await SJ.fetchProfile() : null;
     if (prof && prof.name) {
       st.profile.name = prof.name;
