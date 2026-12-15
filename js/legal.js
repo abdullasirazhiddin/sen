@@ -94,11 +94,11 @@
 <p>Только если ты сохранил(а) профиль и дал(а) согласие:</p>
 <ul><li>имя (как к тебе обращаться);</li>
 <li>год рождения — чтобы применять правила для несовершеннолетних и подбирать подходящие материалы;</li>
-<li>способ входа (Google, Facebook или Apple ID), идентификатор этого аккаунта и его email — их передаёт сервис входа, когда ты входишь;</li>
+<li>аккаунт Google, через который ты входишь: его идентификатор и email — их передаёт Google при входе;</li>
 <li>язык интерфейса и страна для телефонов доверия;</li>
 <li>сведения о согласиях: какая редакция документов принята, когда дано и когда отозвано согласие;</li>
 <li>идентификатор профиля, даты создания и обновления.</li></ul>
-<p>Пароль от аккаунта Google, Facebook или Apple мы не получаем: вход происходит в окне самого сервиса.</p>
+<p>Пароль от аккаунта Google мы не получаем: вход происходит в окне самого Google.</p>
 <p>Мы не собираем ИИН, адрес, сведения о здоровье, геолокацию для профиля и биометрические данные.</p>
 
 <h3>4. Зачем</h3>
@@ -122,7 +122,7 @@
 
 <h3>8. Кому ещё могут быть доступны данные</h3>
 <ul><li>Хостинг-провайдеры, которые обеспечивают работу сайта и сервера, — в объёме, необходимом для работы сервиса. Они обрабатывают технические сведения: IP-адрес, время запроса, тип браузера. Для защиты от злоупотреблений сервер ограничивает частоту запросов по IP-адресу и не сохраняет эти сведения в базе клиентов.</li>
-<li>Google LLC, Meta Platforms, Inc. (Facebook) и Apple Inc. — сервисы входа: подтверждают вход и передают нам идентификатор аккаунта, имя и email. Каждый из них обрабатывает данные по своим правилам.</li>
+<li>Google LLC — сервис входа: подтверждает вход и передаёт нам идентификатор аккаунта, имя и email. Google обрабатывает данные по своим правилам.</li>
 <li>Google — для чата с ИИ только с твоего согласия (раздел 7).</li>
 <li>Государственные органы — только в случаях и порядке, прямо предусмотренных законами Республики Казахстан.</li></ul>
 <p>Мы не продаём персональные данные и не передаём их рекламным сетям.</p>
@@ -159,7 +159,7 @@
 <p class="muted">Редакция от {DATE}</p>
 <p>Отмечая пункт о согласии в {APP}, я (или я как законный представитель несовершеннолетнего) свободно, своей волей и в своём интересе даю согласие {OP} (оператор) на сбор и обработку персональных данных на следующих условиях.</p>
 <h3>1. Перечень данных</h3>
-<p>Имя; год рождения; способ входа (Google, Facebook или Apple ID), идентификатор и адрес электронной почты этого аккаунта; язык интерфейса; страна; сведения о данных согласиях; идентификатор профиля, даты создания и изменения.</p>
+<p>Имя; год рождения; идентификатор и адрес электронной почты аккаунта Google, через который выполнен вход; язык интерфейса; страна; сведения о данных согласиях; идентификатор профиля, даты создания и изменения.</p>
 <h3>2. Цели</h3>
 <p>Ведение профиля клиента {APP}; связь по вопросам работы сервиса; уведомление об изменениях сервиса и документов; соблюдение требований законодательства. Рассылка новостей — только при отдельной отметке.</p>
 <h3>3. Действия с данными</h3>
@@ -167,7 +167,7 @@
 <h3>4. Место хранения</h3>
 <p>База, содержащая персональные данные, находится на территории Республики Казахстан.</p>
 <h3>5. Третьи лица</h3>
-<p>Хостинг-провайдеры оператора — в объёме, необходимом для работы сервиса; сервисы входа Google LLC, Meta Platforms, Inc. и Apple Inc. — для подтверждения входа; государственные органы — в случаях, предусмотренных законом.</p>
+<p>Хостинг-провайдеры оператора — в объёме, необходимом для работы сервиса; сервис входа Google LLC — для подтверждения входа; государственные органы — в случаях, предусмотренных законом.</p>
 <h3>6. Трансграничная передача (только при отдельном согласии)</h3>
 <p>Если я включаю ассистента на основе ИИ (доступно с 18 лет), я отдельно соглашаюсь на передачу текста моих сообщений в чате, имени и языка интерфейса в Google LLC (сервис Gemini) за пределы Республики Казахстан для формирования ответов. Без этого согласия ассистент работает по встроенным сценариям.</p>
 <h3>7. Срок действия</h3>
@@ -257,11 +257,11 @@
 <p>Тек профильді сақтап, келісім берген жағдайда ғана:</p>
 <ul><li>атың (саған қалай жүгіну керек);</li>
 <li>туған жылың — кәмелетке толмағандарға арналған ережелерді қолдану және қолайлы материалдарды таңдау үшін;</li>
-<li>кіру тәсілі (Google, Facebook немесе Apple ID), осы аккаунттың идентификаторы және оның email-ы — оларды кірген кезде кіру сервисі береді;</li>
+<li>кіретін Google аккаунты: оның идентификаторы мен email-ы — оларды кірген кезде Google береді;</li>
 <li>интерфейс тілі және сенім телефондарына арналған ел;</li>
 <li>келісімдер туралы мәліметтер: құжаттардың қай редакциясы қабылданғаны, келісім қашан берілгені және қашан кері қайтарылғаны;</li>
 <li>профиль идентификаторы, құрылған және жаңартылған күндері.</li></ul>
-<p>Google, Facebook немесе Apple аккаунтының құпиясөзін біз алмаймыз: кіру сервистің өз терезесінде өтеді.</p>
+<p>Google аккаунтының құпиясөзін біз алмаймыз: кіру Google-дың өз терезесінде өтеді.</p>
 <p>Біз ЖСН-ді, мекенжайды, денсаулық туралы мәліметтерді, профиль үшін геолокацияны және биометриялық деректерді жинамаймыз.</p>
 
 <h3>4. Не үшін</h3>
@@ -285,7 +285,7 @@
 
 <h3>8. Деректер тағы кімге қолжетімді болуы мүмкін</h3>
 <ul><li>Сайт пен сервердің жұмысын қамтамасыз ететін хостинг-провайдерлерге — сервис жұмысына қажетті көлемде. Олар техникалық мәліметтерді өңдейді: IP-мекенжай, сұрау уақыты, браузер түрі. Теріс пайдаланудан қорғау үшін сервер IP-мекенжай бойынша сұраулар жиілігін шектейді және бұл мәліметтерді клиенттер базасында сақтамайды.</li>
-<li>Google LLC, Meta Platforms, Inc. (Facebook) және Apple Inc. — кіру сервистері: кіруді растайды және бізге аккаунт идентификаторын, атыңды және email-ды береді. Олардың әрқайсысы деректерді өз ережелері бойынша өңдейді.</li>
+<li>Google LLC — кіру сервисі: кіруді растайды және бізге аккаунт идентификаторын, атыңды және email-ды береді. Google деректерді өз ережелері бойынша өңдейді.</li>
 <li>Google-ға — ЖИ-мен чат үшін тек сенің келісіміңмен (7-бөлім).</li>
 <li>Мемлекеттік органдарға — тек Қазақстан Республикасының заңдарында тікелей көзделген жағдайларда және тәртіппен.</li></ul>
 <p>Біз дербес деректерді сатпаймыз және оларды жарнама желілеріне бермейміз.</p>
@@ -322,7 +322,7 @@
 <p class="muted">{DATE} редакциясы</p>
 <p>{APP} қосымшасында келісім туралы тармақты белгілей отырып, мен (немесе кәмелетке толмағанның заңды өкілі ретінде мен) өз еркіммен және өз мүддем үшін {OP} (оператор) дербес деректерді келесі шарттармен жинауға және өңдеуге келісім беремін.</p>
 <h3>1. Деректер тізбесі</h3>
-<p>Аты; туған жылы; кіру тәсілі (Google, Facebook немесе Apple ID), осы аккаунттың идентификаторы және электрондық пошта мекенжайы; интерфейс тілі; ел; берілген келісімдер туралы мәліметтер; профиль идентификаторы, құрылған және өзгертілген күндері.</p>
+<p>Аты; туған жылы; кіру орындалған Google аккаунтының идентификаторы және электрондық пошта мекенжайы; интерфейс тілі; ел; берілген келісімдер туралы мәліметтер; профиль идентификаторы, құрылған және өзгертілген күндері.</p>
 <h3>2. Мақсаттары</h3>
 <p>{APP} клиенті профилін жүргізу; сервис жұмысы бойынша байланыс; сервис пен құжаттардағы өзгерістер туралы хабарлау; заңнама талаптарын сақтау. Жаңалықтар таратылымы — тек бөлек белгі қойылған жағдайда.</p>
 <h3>3. Деректермен жасалатын әрекеттер</h3>
@@ -330,7 +330,7 @@
 <h3>4. Сақталатын орны</h3>
 <p>Дербес деректер қамтылған база Қазақстан Республикасының аумағында орналасқан.</p>
 <h3>5. Үшінші тұлғалар</h3>
-<p>Оператордың хостинг-провайдерлері — сервис жұмысына қажетті көлемде; Google LLC, Meta Platforms, Inc. және Apple Inc. кіру сервистері — кіруді растау үшін; мемлекеттік органдар — заңда көзделген жағдайларда.</p>
+<p>Оператордың хостинг-провайдерлері — сервис жұмысына қажетті көлемде; Google LLC кіру сервисі — кіруді растау үшін; мемлекеттік органдар — заңда көзделген жағдайларда.</p>
 <h3>6. Трансшекаралық беру (тек бөлек келісім болғанда)</h3>
 <p>Егер мен ЖИ-ге негізделген көмекшіні қоссам (18 жастан бастап қолжетімді), жауаптар жасау үшін чаттағы хабарламаларымның мәтінін, атымды және интерфейс тілін Қазақстан Республикасынан тыс жерге Google LLC-ге (Gemini сервисі) беруге бөлек келісім беремін. Бұл келісімсіз көмекші кіріктірілген сценарийлер бойынша жұмыс істейді.</p>
 <h3>7. Қолданылу мерзімі</h3>
@@ -420,11 +420,11 @@
 <p>Only if you saved a profile and gave consent:</p>
 <ul><li>your name (how to address you);</li>
 <li>year of birth — to apply the rules for minors and suggest suitable content;</li>
-<li>how you sign in (Google, Facebook or Apple ID), that account’s ID and its email — the sign-in service provides them when you sign in;</li>
+<li>the Google account you sign in with: its ID and email — Google provides them when you sign in;</li>
 <li>interface language and country for helplines;</li>
 <li>consent records: which version of the documents was accepted, when consent was given and when it was withdrawn;</li>
 <li>a profile ID and the dates it was created and updated.</li></ul>
-<p>We never receive your Google, Facebook or Apple password: you sign in in the service’s own window.</p>
+<p>We never receive your Google password: you sign in in Google’s own window.</p>
 <p>We do not collect your IIN, address, health information, location for your profile or biometric data.</p>
 
 <h3>4. Why</h3>
@@ -448,7 +448,7 @@
 
 <h3>8. Who else may have access to the data</h3>
 <ul><li>Hosting providers that run the website and server — to the extent needed for the service. They process technical information: IP address, time of request, browser type. To prevent abuse, the server limits the number of requests per IP address and does not store this information in the client database.</li>
-<li>Google LLC, Meta Platforms, Inc. (Facebook) and Apple Inc. — sign-in services: they confirm your sign-in and give us the account ID, your name and email. Each of them processes data under its own rules.</li>
+<li>Google LLC — the sign-in service: it confirms your sign-in and gives us the account ID, your name and email. Google processes data under its own rules.</li>
 <li>Google — for the AI chat, only with your consent (section 7).</li>
 <li>Government authorities — only in the cases and manner expressly provided for by the laws of the Republic of Kazakhstan.</li></ul>
 <p>We do not sell personal data or share it with advertising networks.</p>
@@ -485,7 +485,7 @@
 <p class="muted">Version of {DATE}</p>
 <p>By ticking the consent box in {APP}, I (or I, as the legal representative of a minor) freely, of my own will and in my own interest, consent to {OP} (the operator) collecting and processing personal data on the following terms.</p>
 <h3>1. Data</h3>
-<p>Name; year of birth; sign-in method (Google, Facebook or Apple ID), that account’s ID and email address; interface language; country; records of the consents given; profile ID and the dates it was created and changed.</p>
+<p>Name; year of birth; the ID and email address of the Google account used to sign in; interface language; country; records of the consents given; profile ID and the dates it was created and changed.</p>
 <h3>2. Purposes</h3>
 <p>Maintaining the {APP} client profile; contacting me about the service; informing me about changes to the service and documents; complying with the law. Newsletter — only if separately ticked.</p>
 <h3>3. Actions with the data</h3>
@@ -493,7 +493,7 @@
 <h3>4. Place of storage</h3>
 <p>The database containing personal data is located in the Republic of Kazakhstan.</p>
 <h3>5. Third parties</h3>
-<p>The operator’s hosting providers — to the extent needed for the service; the sign-in services Google LLC, Meta Platforms, Inc. and Apple Inc. — to confirm sign-in; government authorities — in cases provided for by law.</p>
+<p>The operator’s hosting providers — to the extent needed for the service; the sign-in service Google LLC — to confirm sign-in; government authorities — in cases provided for by law.</p>
 <h3>6. Cross-border transfer (only with a separate consent)</h3>
 <p>If I turn on the AI-based assistant (available from the age of 18), I separately consent to the transfer of the text of my chat messages, my name and the interface language to Google LLC (the Gemini service) outside the Republic of Kazakhstan in order to generate replies. Without this consent the assistant works with built-in scenarios.</p>
 <h3>7. Validity</h3>

@@ -1,9 +1,9 @@
 /* =========================================================
-   Sen Jurek — вход через Google, Facebook и Apple ID
+   Sen Jurek — вход через Google
 
-   Набор кнопок зависит от устройства:
-     iPhone, iPad, Mac                      → Google, Facebook и Apple ID
-     Android, Windows, Linux и другие ОС   → Google и Facebook
+   Сейчас включён только вход через Google — на всех устройствах.
+   Код для Facebook и Apple ID оставлен выключенным: чтобы включить их позже,
+   добавьте 'facebook' и/или 'apple' в PROVIDERS ниже и задайте ключи на сервере.
 
    Публичные идентификаторы сервисов приходят с сервера (GET api/auth). Токен сервиса проверяет
    сервер (POST api/auth) и возвращает подтверждённую личность: идентификатор профиля, ключ доступа,
@@ -24,7 +24,8 @@
     return 'other';
   };
   SJ.isApple = () => ['ios', 'mac'].includes(SJ.platform());
-  SJ.authProviders = () => (SJ.isApple() ? ['google', 'facebook', 'apple'] : ['google', 'facebook']);
+  const PROVIDERS = ['google'];
+  SJ.authProviders = () => PROVIDERS.slice();
 
   const PROV = {
     google: { name: 'Google', label: 'Продолжить с Google' },
@@ -48,21 +49,13 @@
 
   /* ---------- настройки и библиотеки сервисов ---------- */
   const online = () => /^https?:$/.test(location.protocol);
-  /* Пока приложение Facebook не прошло проверку Meta, вход через него работает только у администраторов
-     и проверяющих Meta. Для них кнопка включается ссылкой ?fbtest=1 (выключается ?fbtest=0),
-     остальные пользователи её не видят. */
-  const FBT = 'senjurek.fbtest';
-  try {
-    const m = location.search.match(/[?&]fbtest=([01])\b/);
-    if (m) { if (m[1] === '1') localStorage.setItem(FBT, '1'); else localStorage.removeItem(FBT); }
-  } catch (e) {}
-  const fbTest = () => { try { return localStorage.getItem(FBT) === '1'; } catch (e) { return false; } };
+  try { localStorage.removeItem('senjurek.fbtest'); } catch (e) {} // старая тестовая отметка Facebook больше не нужна
   let cfgP = null;
   const getCfg = () => cfgP || (cfgP = (online() ? fetch(EP, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})) : Promise.resolve({}))
     .catch(() => ({}))
     .then((d) => {
-      if (d.facebook && d.facebookLive === false && !fbTest()) d.facebook = null;
-      if (!d.google && !d.facebook && !d.apple) setTimeout(() => { cfgP = null; }, 30000);
+      Object.keys(PROV).forEach((p) => { if (!PROVIDERS.includes(p)) d[p] = null; });
+      if (!PROVIDERS.some((p) => d[p])) setTimeout(() => { cfgP = null; }, 30000);
       return d;
     }));
 

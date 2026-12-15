@@ -1,5 +1,5 @@
 /* Sen Jurek — офлайн-кэш (работает, когда сайт открыт по http/https) */
-const CACHE = 'sen-jurek-v1.9.3';
+const CACHE = 'sen-jurek-v1.9.4';
 const FILES = [
   './',
   "assets/fonts/manrope-cyrillic-400-normal.woff2",

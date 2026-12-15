@@ -1,4 +1,4 @@
-/* Vercel: адрес /api/auth — вход через Google, Facebook и Apple ID.
+/* Vercel: адрес /api/auth — вход через Google (Facebook и Apple ID выключены).
    Ключи задаются в Settings → Environment Variables: AUTH_SECRET, GOOGLE_CLIENT_ID,
    FACEBOOK_APP_ID, FACEBOOK_APP_SECRET, APPLE_CLIENT_ID (см. ai/auth.mjs). */
 import { handleAuth } from '../ai/auth.mjs';

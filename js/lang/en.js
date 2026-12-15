@@ -1910,5 +1910,6 @@ window.SJ_DICT.en = {
 "Телефоны доверия рядом с тобой": "Helplines near you",
 "Разреши определить страну — покажем номера, которые работают там, где ты сейчас. Координаты не сохраняются.": "Allow us to detect your country — we’ll show numbers that work where you are now. Coordinates aren’t stored.",
 "Разрешить": "Allow",
-"Сохраним твой профиль в этом аккаунте: имя, год рождения и настройки. Email нужен, чтобы войти с другого устройства и связаться с тобой по вопросам сервиса.": "We’ll save your profile to this account: your name, year of birth and settings. Your email lets you sign in from another device and lets us contact you about the service."
+"Сохраним твой профиль в этом аккаунте: имя, год рождения и настройки. Email нужен, чтобы войти с другого устройства и связаться с тобой по вопросам сервиса.": "We’ll save your profile to this account: your name, year of birth and settings. Your email lets you sign in from another device and lets us contact you about the service.",
+"Вход через Google": "Sign in with Google"
 };

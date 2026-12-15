@@ -33,7 +33,7 @@ window.SJ_CONFIG = {
   /* База клиентов: имя, год рождения, контакт и согласия (без дневника и ответов на тесты).
      endpoint 'api/clients' — облачная функция (Vercel / Netlify) или локальный sen-jurek-server.
      Хранилище должно находиться в Казахстане — см. ai/clients.mjs и README. */
-  /* Вход через Google, Facebook и Apple ID (js/auth.js). Ключи сервисов задаются на сервере
+  /* Вход через Google (js/auth.js; Facebook и Apple ID выключены). Ключи сервисов задаются на сервере
      (переменные AUTH_SECRET, GOOGLE_CLIENT_ID, FACEBOOK_APP_ID, FACEBOOK_APP_SECRET, APPLE_CLIENT_ID),
      приложение получает публичные идентификаторы по адресу api/auth. */
   auth: {

@@ -72,7 +72,7 @@
         <div class="list-title">Профиль в базе Sen Jurek</div>
         <div class="list">
           ${SJ.signedIn() ? `<button class="item" data-go="ob-account"><span class="auth-ic sm auth-${c.provider}">${SJ.providerLogo(c.provider)}</span><span class="label"><span class="sub">Вход через ${SJ.providerName(c.provider)}</span><span translate="no">${E(c.email || c.authName || '')}</span></span>${I('chevron-right', 'sm')}</button>`
-    : `<button class="item" data-go="ob-account"><span class="label"><span class="sub">Вход через Google, Facebook или Apple</span>Профиль не сохранён</span><span class="xs bold brand-t">Сохранить</span>${I('chevron-right', 'sm')}</button>`}
+    : `<button class="item" data-go="ob-account"><span class="label"><span class="sub">Вход через Google</span>Профиль не сохранён</span><span class="xs bold brand-t">Сохранить</span>${I('chevron-right', 'sm')}</button>`}
           ${SJ.signedIn() ? `<button class="item" data-go="consents"><span class="label"><span class="sub">Документы и согласия</span>Согласия</span>${I('chevron-right', 'sm')}</button>` : ''}
           ${SJ.signedIn() ? `<button class="item danger" data-act="delSrv"><span class="label">Удалить профиль с сервера<span class="sub">Отозвать согласие. Записи на устройстве останутся</span></span></button>` : ''}
         </div>

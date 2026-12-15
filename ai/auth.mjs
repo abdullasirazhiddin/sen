@@ -1,5 +1,5 @@
 /* =========================================================
-   Sen Jurek — вход через Google, Facebook и Apple ID: облачная функция /api/auth (Vercel и Netlify)
+   Sen Jurek — вход через Google (Facebook и Apple ID выключены): облачная функция /api/auth (Vercel и Netlify)
 
    Приложение получает токен от сервиса входа, а эта функция проверяет его у самого сервиса
    и возвращает подтверждённую личность: короткий идентификатор профиля (хэш), email и имя.
@@ -24,10 +24,10 @@
 /* Публичные идентификаторы (не секреты — их видит любой посетитель страницы входа).
    Переменные окружения с теми же именами важнее. */
 const PUBLIC = {
-  FACEBOOK_APP_ID: '1669027567523846',
-  // приложение Facebook прошло проверку Meta и опубликовано? До этого кнопка видна только по ссылке ?fbtest=1
-  FACEBOOK_LIVE: '0',
 };
+/* Включённые способы входа. Сейчас только Google. Чтобы вернуть Facebook или Apple ID, задайте
+   AUTH_PROVIDERS=google,facebook (и ключи этого сервиса) и добавьте его в PROVIDERS в js/auth.js. */
+const enabled = (env) => String(env.AUTH_PROVIDERS || 'google').split(',').map((s) => s.trim()).filter(Boolean);
 const withDefaults = (env) => ({ ...PUBLIC, ...Object.fromEntries(Object.entries(env || {}).filter(([, v]) => v !== undefined && v !== '')) });
 
 const enc = new TextEncoder();
@@ -148,8 +148,7 @@ export async function handleAuth(request, rawEnv = {}, ip = '') {
   const secretOk = !!authSecret(env);
   if (request.method === 'GET') {
     const out = { ok: true };
-    for (const [k, p] of Object.entries(PROVIDERS)) out[k] = secretOk && p.ready(env) ? String(p.pub(env)) : null;
-    out.facebookLive = String(env.FACEBOOK_LIVE) === '1';
+    for (const [k, p] of Object.entries(PROVIDERS)) out[k] = secretOk && enabled(env).includes(k) && p.ready(env) ? String(p.pub(env)) : null;
     return json(200, out);
   }
   if (request.method !== 'POST') return json(405, { error: 'Метод не поддерживается' });
@@ -165,7 +164,7 @@ export async function handleAuth(request, rawEnv = {}, ip = '') {
   try { d = JSON.parse(raw); } catch (e) { return json(400, { error: 'Неверный формат запроса' }); }
   const p = PROVIDERS[d && d.provider];
   if (!p || typeof d.token !== 'string' || d.token.length < 20 || d.token.length > 4096) return json(400, { error: 'Неверный запрос входа' });
-  if (!secretOk || !p.ready(env)) return json(503, { error: 'Этот способ входа пока не подключён' });
+  if (!secretOk || !enabled(env).includes(d.provider) || !p.ready(env)) return json(503, { error: 'Этот способ входа пока не подключён' });
 
   try {
     const who = await p.check(env, d);
