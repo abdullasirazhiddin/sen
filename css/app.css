@@ -776,8 +776,9 @@ a.btn{text-decoration:none}
 .yw-item.on{font-size:30px;color:var(--ink)}
 
 /* ---------- Контакт и согласия ---------- */
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:var(--surface);border:1.5px solid var(--line)}
-.seg button{height:42px;border-radius:12px;font-weight:700;font-size:14.5px;color:var(--ink-2);transition:background .15s,color .15s}
+/* переключатель: все варианты в один ряд, поровну */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;border-radius:16px;background:var(--surface);border:1.5px solid var(--line)}
+.seg button{min-height:42px;padding:4px 6px;border-radius:12px;font-weight:700;font-size:14.5px;line-height:1.15;color:var(--ink-2);transition:background .15s,color .15s}
 .seg button.on{background:#1F1F1F;color:#fff}
 .consents{display:flex;flex-direction:column;gap:14px}
 .consent{display:flex;gap:12px;align-items:flex-start;cursor:pointer;line-height:1.45;position:relative}
@@ -834,11 +835,11 @@ a.btn{text-decoration:none}
 .ex-h{font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.2;margin:0 0 14px}
 .ex-grid{display:grid;grid-template-columns:repeat(var(--cols),var(--tile));justify-content:space-between;row-gap:18px;container-type:inline-size}
 .ex-tile{width:var(--tile);display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--ink-2);-webkit-tap-highlight-color:transparent}
-.ex-tile .sq{width:var(--tile);height:var(--tile);border-radius:calc(var(--tile) * .3);background:var(--surface);display:grid;place-items:center;transition:transform .12s}
-.ex-tile:active .sq{transform:scale(.94)}
-.ex-tile .tl{width:88px;flex:none;font-size:13px;font-weight:500;line-height:1.25;text-align:center;white-space:nowrap;overflow:hidden}
-@supports (width:1cqw){.ex-tile .tl{width:calc(var(--tile) + (100cqw - var(--cols) * var(--tile)) / (var(--cols) - 1) - 8px)}}
-.ex-tile .tl.wrap{white-space:normal;overflow:visible;font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+.ex-tile .sq{width:var(--tile);height:var(--tile);border-radius:calc(var(--tile) * .3);background:var(--surface);display:grid;place-items:center}
+.ex-tile:active .sq{opacity:.75}
+/* подпись — по центру под иконкой, не шире ~12 знаков: длинная переходит на вторую строку по словам */
+.ex-tile .tl.brk{overflow-wrap:anywhere}
+.ex-tile .tl{width:calc(var(--tile) + 30px);flex:none;font-size:13px;font-weight:500;line-height:1.25;text-align:center;white-space:normal;overflow-wrap:normal;hyphens:manual;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 /* ленты карточек — до края экрана, следующая карточка выглядывает */
 .ex-rail{display:flex;gap:10px;overflow-x:auto;margin:0 -20px;padding:0 20px 2px;scroll-padding-inline:20px;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .ex-rail::-webkit-scrollbar{display:none}
@@ -855,6 +856,7 @@ a.btn{text-decoration:none}
 .ex-disc-b b{font-size:15px;font-weight:800;line-height:1.22;padding-right:2px;overflow-wrap:anywhere;hyphens:auto}
 .ex-disc-x{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--ink);z-index:1}
 .ex-disc-x .ico{width:17px;height:17px}
+@media (min-width:560px){.ex{--cols:6}} /* широкое окно телефона или узкое окно компьютера: шесть колонок, без больших пустот */
 @media (min-width:768px){
   .ex{--tile:72px;--cols:6}
   .ex-sec{margin-top:34px}
@@ -876,7 +878,7 @@ a.btn{text-decoration:none}
   .ex-screen{--col:820px}
   .ex{--tile:76px}
 }
-@media (hover:hover){.ex-tile:hover .sq{transform:translateY(-2px)}.ex-col,.ex-disc-b{transition:transform .15s}}
+@media (hover:hover){.ex-tile:hover .sq{background:color-mix(in srgb,var(--brand) 14%,var(--surface))}}
 .ex .nobr{overflow-wrap:normal!important;hyphens:manual!important}
 
 /* ---------- Вход через Google, Facebook и Apple ID ---------- */
@@ -911,6 +913,8 @@ a.btn{text-decoration:none}
 .auth-done .auth-ic{width:56px;height:56px}
 .auth-done .auth-ic .auth-logo{width:28px;height:28px}
 .auth-done .auth-ic.auth-facebook{background:#1877F2;color:#fff}
+.auth-done .auth-ic.sync-ic{background:var(--brand-soft);color:var(--ink)}
+.auth-done .auth-ic.sync-ic .ico{width:26px;height:26px}
 .auth-done .auth-ic.auth-apple{background:#000;color:#fff}
 .auth-done-who{display:flex;flex-direction:column;gap:2px;margin-top:8px;font-size:15px}
 .auth-done-who span{color:var(--ink-2);font-size:14px}

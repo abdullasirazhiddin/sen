@@ -107,7 +107,7 @@
         ${A.mascot(0.9, 230)}</div>
       <h1 class="h1 xl center-t mt16">Добро пожаловать в ${E(APP)}</h1>
       <p class="lead center-t mt12">Место, где можно выдохнуть: дыхание, дневник, медитации и поддержка — в одном приложении.</p>
-      <div class="bottom-cta" style="padding-bottom:22px"><button class="btn btn-dark" data-go="ob-intro">Начать</button>
+      <div class="bottom-cta" style="padding-bottom:22px"><button class="btn btn-dark" data-go="ob-intro">Начать</button><button class="btn btn-ghost mt8" data-act="restore">У меня уже есть аккаунт</button>
       <p class="xs faint center-t mt12">Нажимая «Начать», ты принимаешь условия: <a href="#/legal/terms">Правила</a> и <a href="#/legal/privacy">Политика конфиденциальности</a>.</p></div>
       <input type="file" id="restoreFile" accept="application/json,.json" class="hidden"></div>`,
     mount(el) {

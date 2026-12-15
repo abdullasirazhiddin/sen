@@ -417,12 +417,13 @@
   /* подписи под плитками — в одну строку. Длинные слегка уменьшаются (до 11 px, одно длинное слово — до 10 px),
      а если и так не влезают — аккуратно переносятся на вторую строку */
   SJ.fitLabels = (root) => {
+    // подписи плиток: до двух строк по словам; слово, которое не помещается целиком, — чуть мельче шрифт
     root.querySelectorAll('.ex-tile .tl').forEach((t) => {
-      t.style.fontSize = ''; t.classList.remove('wrap');
-      const min = /\s/.test(t.textContent.trim()) ? 11 : 10;
+      t.style.fontSize = ''; t.classList.remove('brk');
+      const over = () => t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1;
       let fs = parseFloat(getComputedStyle(t).fontSize) || 13;
-      while (t.scrollWidth > t.clientWidth + 1 && fs > min) { fs -= 0.5; t.style.fontSize = fs + 'px'; }
-      if (t.scrollWidth > t.clientWidth + 1) { t.style.fontSize = ''; t.classList.add('wrap'); }
+      while (over() && fs > 10.5) { fs -= 0.5; t.style.fontSize = fs + 'px'; }
+      if (over()) t.classList.add('brk');
     });
     // заголовки карточек: длинное слово (часто в казахском) не рвём посередине, а чуть уменьшаем шрифт
     root.querySelectorAll('.ex-col .meta b, .ex-disc-b b').forEach((t) => {
@@ -537,7 +538,7 @@
   SJ.route('timeline', {
     tab: 'timeline',
     render: () => {
-      const st = SJ.state, view = SJ._tlView || 'all', flt = SJ._tlFilter || [];
+      const st = SJ.state, view = SJ._tlView || 'day', flt = SJ._tlFilter || [];
       const all = SJ.allEntries().filter((e) => !flt.length || flt.includes(e.type));
       let body = '';
       if (view === 'month') {
@@ -557,7 +558,7 @@
           <div class="section-title">Записи за месяц</div>${groupHTML(all.filter((e) => { const d = new Date(e.ts); return d.getMonth() === mo && d.getFullYear() === y; }))}`;
       } else if (view === 'day') {
         const k = SJ._tlDay || SJ.today();
-        body = `<div class="card mt16 row between"><button class="icon-btn" data-act="day" data-d="-1">${I('chevron-left')}</button><b>${SJ.relDay(SJ.keyToDate(k).getTime())}, ${SJ.fmtDate(SJ.keyToDate(k))}</b><button class="icon-btn" data-act="day" data-d="1" ${k >= SJ.today() ? 'disabled style="opacity:.3"' : ''}>${I('chevron-right')}</button></div>
+        body = `<div class="card mt16 row between"><button class="icon-btn" data-act="day" data-d="-1">${I('chevron-left')}</button><b><span>${SJ.relDay(SJ.keyToDate(k).getTime())}</span>, ${SJ.fmtDate(SJ.keyToDate(k))}</b><button class="icon-btn" data-act="day" data-d="1" ${k >= SJ.today() ? 'disabled style="opacity:.3"' : ''}>${I('chevron-right')}</button></div>
           <div class="mt16">${groupHTML(all.filter((e) => SJ.dayKey(e.ts) === k), true)}</div>`;
       } else {
         body = `<div class="mt8">${groupHTML(all)}</div>`;

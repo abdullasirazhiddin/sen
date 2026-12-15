@@ -75,7 +75,7 @@
   const list = async () => {
     let files = [], page = '';
     do {
-      const q = new URLSearchParams({ spaces: 'appDataFolder', fields: 'nextPageToken,files(id,name,size)', pageSize: '1000' });
+      const q = new URLSearchParams({ spaces: 'appDataFolder', fields: 'nextPageToken,files(id,name,size,modifiedTime)', pageSize: '1000' });
       if (page) q.set('pageToken', page);
       const j = await (await gfetch(`${API}/files?${q}`)).json();
       files = files.concat(j.files || []); page = j.nextPageToken || '';
@@ -83,21 +83,22 @@
     return files;
   };
   const read = (id) => gfetch(`${API}/files/${encodeURIComponent(id)}?alt=media`);
+  /* возвращает { id, modifiedTime } */
   const upload = async (name, blob, id) => {
     const meta = id ? {} : { name, parents: ['appDataFolder'] };
     if (!id && blob.size > 4.5e6) { // большие голосовые заметки — загрузкой по частям
-      const s = await gfetch(`${UP}/files?uploadType=resumable`, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': blob.type || 'application/octet-stream' }, body: JSON.stringify(meta) });
+      const s = await gfetch(`${UP}/files?uploadType=resumable&fields=id,modifiedTime`, { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': blob.type || 'application/octet-stream' }, body: JSON.stringify(meta) });
       const loc = s.headers.get('Location');
       if (!loc) throw fail('http', 'upload');
       const r = await fetch(loc, { method: 'PUT', body: blob }).catch(() => null);
       if (!r || !r.ok) throw fail('http', 'upload');
-      return (await r.json().catch(() => ({}))).id;
+      return r.json().catch(() => ({}));
     }
     const bd = 'sjb' + Math.random().toString(36).slice(2);
     const body = new Blob([`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Type: ${blob.type || 'application/octet-stream'}\r\n\r\n`, blob, `\r\n--${bd}--`]);
-    const url = id ? `${UP}/files/${encodeURIComponent(id)}?uploadType=multipart&fields=id` : `${UP}/files?uploadType=multipart&fields=id`;
+    const url = id ? `${UP}/files/${encodeURIComponent(id)}?uploadType=multipart&fields=id,modifiedTime` : `${UP}/files?uploadType=multipart&fields=id,modifiedTime`;
     const r = await gfetch(url, { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': `multipart/related; boundary=${bd}` }, body });
-    return (await r.json()).id;
+    return r.json();
   };
   const remove = (id) => gfetch(`${API}/files/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
 
@@ -112,7 +113,8 @@
   const empty = (v) => v === '' || v == null || v === false || (Array.isArray(v) && !v.length) || (isObj(v) && !Object.keys(v).length);
   const MAXNUM = new Set(['count', 'best', 'water']);
 
-  /* first — первая синхронизация устройства (базы нет): в спорных значениях побеждает Диск */
+  /* first — первая синхронизация устройства (базы нет): в спорных значениях побеждает Диск,
+     а при first === 'l' — это устройство (см. prefer ниже) */
   function merge3(b, l, r, path, first) {
     if (eq(l, r)) return l;
     if (l === undefined) return b !== undefined && eq(b, r) ? undefined : r;
@@ -131,6 +133,7 @@
     if (path === '.onboarded') return !!(l || r);
     if ((path === '.createdAt' || path === '.program.startedAt') && typeof l === 'number' && typeof r === 'number') return Math.min(l, r);
     if (MAXNUM.has(path.split('.').pop()) && typeof l === 'number' && typeof r === 'number') return Math.max(l, r);
+    if (first === 'l') return empty(l) ? r : l;
     if (first) return empty(r) ? l : r;
     return l; // одно и то же поле изменили на двух устройствах — остаётся значение этого устройства
   }
@@ -165,6 +168,11 @@
     return out;
   }
   SJ._merge3 = merge3; // для проверок
+  /* чьи значения главнее при первой синхронизации устройства: профиль, где знакомство пройдено,
+     а если пройдено на обоих — тот, что начат раньше (исходный) */
+  const since = (x) => +((x.program && x.program.startedAt) || x.createdAt || 0) || Infinity;
+  const prefer = (l, r) => (r.onboarded && !l.onboarded ? 'r' : l.onboarded && !r.onboarded ? 'l' : since(l) < since(r) ? 'l' : 'r');
+  SJ._prefer = prefer;
 
   /* ---------- что синхронизируется ---------- */
   const pick = (st) => {
@@ -191,7 +199,8 @@
     if (SJ.applyIcon) SJ.applyIcon();
   };
   const loadBase = () => { try { return JSON.parse(localStorage.getItem(BASE_KEY) || 'null'); } catch (e) { return null; } };
-  const saveBase = (account, state) => { try { localStorage.setItem(BASE_KEY, JSON.stringify({ account, state })); } catch (e) { localStorage.removeItem(BASE_KEY); } };
+  /* mod — время изменения файла в Диске, когда его содержимое совпадало с state: если оно то же, файл не скачиваем */
+  const saveBase = (account, state, mod) => { try { localStorage.setItem(BASE_KEY, JSON.stringify({ account, state, mod: mod || '' })); } catch (e) { localStorage.removeItem(BASE_KEY); } };
 
   /* ---------- фото и голосовые заметки ---------- */
   async function syncMedia(files, merged) {
@@ -202,7 +211,7 @@
     for (const id of local) {
       if (!used(id) || remote.has(id)) continue;
       const blob = await SJ.media.get(id);
-      if (blob) remote.set(id, await upload(MEDIA + id, blob));
+      if (blob) remote.set(id, (await upload(MEDIA + id, blob)).id);
     }
     for (const [id, fid] of remote) {
       if (used(id) && !local.has(id)) { const blob = await (await read(fid)).blob(); await SJ.media.put(blob, id); }
@@ -228,19 +237,25 @@
     setStatus('busy');
     try {
       const account = SJ.state.client.id;
-      const seq = SJ.editSeq, local = pick(SJ.state);
+      const seq = SJ.editSeq, local = pick(SJ.state), wasOnboarded = !!SJ.state.onboarded;
       const files = await list();
       const sf = files.find((f) => f.name === STATE_FILE);
-      const remote = sf ? (await (await read(sf.id)).json().catch(() => null)) : null;
-      const rs = remote && remote.app === 'sen-jurek' && isObj(remote.state) ? remote.state : null;
       const base = loadBase(), b = base && base.account === account ? base.state : undefined;
-      const merged = rs ? merge3(b, local, rs, '', b === undefined) : local;
+      // файл в Диске не менялся с прошлого обмена: его содержимое — это база
+      const same = !!(sf && b !== undefined && base.mod && sf.modifiedTime === base.mod);
+      if (same && eq(local, b)) { setStatus('ok'); return { changed: false, onboarded: !!b.onboarded }; } // нечего делать
+      const remote = same ? { app: 'sen-jurek', state: b } : sf ? (await (await read(sf.id)).json().catch(() => null)) : null;
+      const rs = remote && remote.app === 'sen-jurek' && isObj(remote.state) ? remote.state : null;
+      // знакомство здесь ещё не пройдено, а в Диске пусто — сохранять пока нечего
+      if (!rs && !local.onboarded) { setStatus('ok'); return { changed: false, onboarded: false, empty: true }; }
+      const merged = rs ? merge3(b, local, rs, '', b === undefined && prefer(local, rs)) : local;
       const garbage = await syncMedia(files, merged);
+      let mod = sf ? sf.modifiedTime : '';
       if (!rs || !eq(merged, rs)) {
         const body = new Blob([JSON.stringify({ app: 'sen-jurek', v: 1, at: Date.now(), device: navigator.userAgent.slice(0, 80), state: merged })], { type: 'application/json' });
-        await upload(STATE_FILE, body, sf && sf.id);
+        mod = (await upload(STATE_FILE, body, sf && sf.id)).modifiedTime || '';
       }
-      saveBase(account, merged);
+      saveBase(account, merged, mod);
       for (const fid of garbage) await remove(fid);
       let changed = false;
       if (!eq(merged, local)) {
@@ -249,15 +264,28 @@
         const finalState = SJ.editSeq === seq || eq(now, local) ? merged : merge3(local, now, merged, '', false);
         await apply(finalState);
         changed = true;
-        if (!initial && SJ.current && LIST_ROUTES.includes(SJ.parse().name) && !document.querySelector('.overlay, .sheet')) SJ.refresh();
+        if (!initial) {
+          if (!wasOnboarded && SJ.state.onboarded) arrived(); // записи пришли с другого устройства, пока здесь шло знакомство
+          else if (SJ.current && LIST_ROUTES.includes(SJ.parse().name) && !document.querySelector('.overlay, .sheet')) SJ.refresh();
+        }
       }
       if (SJ.editSeq !== seq) again = true;
       setStatus('ok');
-      return { changed };
+      return { changed, onboarded: !!SJ.state.onboarded };
     } catch (e) {
       setStatus('error', e);
       return { error: e };
     }
+  }
+
+  /* знакомство на этом устройстве ещё не пройдено, а в Диске появились записи другого устройства —
+     сразу на сегодняшний план, без тестов */
+  const START = /^(splash|breathe|welcome|ob-|quiz)/;
+  function arrived() {
+    if (SJ._unlocked === false) return;
+    if (!START.test(SJ.parse().name || '')) { SJ.refresh(); return; }
+    document.querySelectorAll('#app .overlay').forEach((o) => o.remove());
+    if (SJ.welcomeBack) SJ.welcomeBack(); else SJ.reset('plan');
   }
 
   let running = null, again = false, soonT = 0, lastRun = 0;
@@ -281,6 +309,33 @@
       catch (e) { return false; }
     },
     forget() { clearTimeout(soonT); localStorage.removeItem(BASE_KEY); status.state = 'idle'; status.at = 0; },
+  };
+
+  /* ---------- предложить включить синхронизацию ----------
+     Устройство, где вошли через Google до появления синхронизации (или не дали доступ к Диску),
+     само о ней не узнает — поэтому раз в день (без входа — раз в две недели) показываем короткое окно. */
+  const NUDGE = 'senjurek.syncNudge', MAIN = ['plan', 'explore', 'timeline', 'insights'];
+  SJ.syncNudge = async (tries = 0) => {
+    if (!httpOk() || SJ.syncOn() || !SJ.state.onboarded) return;
+    const c = SJ.state.client || {}, signed = SJ.signedIn();
+    if (signed && c.provider !== 'google') return;
+    let last = 0; try { last = +localStorage.getItem(NUDGE) || 0; } catch (e) {}
+    if (Date.now() - last < (signed ? 1 : 14) * 864e5) return;
+    if (!signed && Date.now() - (+SJ.state.createdAt || 0) < 3 * 864e5) return; // только что выбрал(а) «без сохранения» — не торопить
+    const cfg = SJ.authPrepare ? await SJ.authPrepare().catch(() => null) : null;
+    if (!cfg || !cfg.googleSync || SJ.syncOn()) return;
+    if (SJ._unlocked === false || !MAIN.includes(SJ.parse().name) || document.querySelector('#app .overlay, #app .coach')) {
+      if (tries < 10) setTimeout(() => SJ.syncNudge(tries + 1), 6000);
+      return;
+    }
+    try { localStorage.setItem(NUDGE, String(Date.now())); } catch (e) {}
+    const denied = signed && c.drive && !c.drive.ok;
+    SJ.sheet(`<div class="auth-done"><span class="auth-ic sync-ic">${SJ.icon('cloud')}</span>
+        <h3 class="h3 mt12">${signed ? 'Включи синхронизацию' : 'Записи на всех устройствах'}</h3>
+        <p class="muted small mt12">${signed ? 'Сейчас твои записи есть только на этом устройстве. ' : ''}Дневник, заметки с аудио, тесты, колесо баланса и выполненные задания сохранятся в твоём Google Диске и появятся на телефоне, планшете и компьютере, где ты войдёшь в этот аккаунт.</p>
+        ${denied ? '<p class="muted small mt8">На странице Google оставь отмеченным доступ к Google Диску.</p>' : ''}</div>
+        <div class="col mt20"><button class="btn btn-dark md" data-act="on">${signed ? 'Включить синхронизацию' : 'Войти через Google'}</button><button class="btn btn-ghost" data-act="close">Позже</button></div>`,
+    { on: (b, e, close) => { if (signed) SJ.authWith('google', b, { ctx: 'reconnect' }); else { close(); SJ.go('ob-account'); } } });
   };
 
   /* ---------- выход из аккаунта ---------- */
@@ -320,8 +375,12 @@
     await SJ.signOut(pick === 'wipe');
   };
 
-  /* ---------- когда синхронизировать ---------- */
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastRun > 60e3) SJ.sync.soon(800); });
+  /* ---------- когда синхронизировать ----------
+     Пока приложение открыто — примерно раз в 40 секунд (если в Диске ничего не менялось, это один короткий запрос),
+     при возвращении в приложение — сразу, после правок — через 4 секунды. */
+  const wake = () => { if (!document.hidden && Date.now() - lastRun > 10e3) SJ.sync.soon(600); };
+  document.addEventListener('visibilitychange', wake);
+  window.addEventListener('focus', wake);
   window.addEventListener('online', () => SJ.sync.soon(1500));
-  setInterval(() => { if (!document.hidden && Date.now() - lastRun > 4 * 60e3) SJ.sync.run(); }, 60e3);
+  setInterval(() => { if (!document.hidden && !running && Date.now() - lastRun > 40e3) SJ.sync.run(); }, 10e3);
 })();

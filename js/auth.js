@@ -171,6 +171,7 @@
       if (SJ.saveConsents) SJ.saveConsents({ news: !!pend.news });
       if (SJ.syncOn()) await SJ.sync.run({ initial: true });
       if (SJ.state.onboarded && pend.later) { SJ.toast('Профиль сохранён'); SJ.reset('account'); }
+      else if (SJ.state.onboarded) SJ.welcomeBack(); // в Google Диске нашлись записи с другого устройства
       else { SJ.state.onboarded = true; SJ.save(true); SJ.reset('plan'); }
       syncNote(who);
     },
@@ -219,19 +220,48 @@
   };
   SJ.signedIn = () => { const c = SJ.state.client || {}; return !!(c.provider && c.id && c.token && !c.withdrawn); };
 
-  /* вход с экрана приветствия: профиль найден — сразу в приложение, нет — знакомимся */
+  /* сразу на сегодняшний план с приветствием */
+  SJ.welcomeBack = () => {
+    SJ.reset('plan');
+    const n = SJ.state.profile.name;
+    setTimeout(() => SJ.toast(n ? `С возвращением, ${n}! Записи загружены` : 'Записи загружены', 2600), 400);
+  };
+
+  /* вошли, а в Google Диске пока пусто: записи, вероятно, ещё не отправлены с другого устройства.
+     Окно само проверяет Диск каждые несколько секунд и, как только записи появятся, открывает план. */
+  const waitForRecords = (who) => {
+    let timer = 0;
+    const s = SJ.sheet(`<div class="auth-done"><span class="auth-ic auth-google">${LOGO.google}</span>
+        <h3 class="h3 mt12">В Google Диске пока нет твоих записей</h3>
+        <div class="auth-done-who" translate="no"><b>${SJ.esc(who.name || '')}</b><span>${SJ.esc(who.email || '')}</span></div>
+        <p class="muted small mt12">Записи есть на другом устройстве? Открой Sen Jurek там и нажми «Профиль → Аккаунт → Включить синхронизацию». Они появятся здесь сами — окно можно не закрывать.</p>
+        <p class="muted small mt8">Впервые в Sen Jurek? Начни знакомство — это займёт пару минут.</p></div>
+        <div class="col mt20"><button class="btn btn-dark md" data-act="again">Проверить снова</button><button class="btn btn-ghost" data-act="start">Начать знакомство</button></div>`,
+    {
+      again: (b) => check(b),
+      start: (b, e, close) => { close(); SJ.go('ob-name'); },
+    }, { onClose: () => clearInterval(timer) });
+    const check = async (btn) => {
+      if (btn) btn.classList.add('busy');
+      const r = await SJ.sync.run();
+      if (btn) btn.classList.remove('busy');
+      if (!s.el.isConnected) return;
+      if (SJ.state.onboarded) { s.close(); SJ.welcomeBack(); }
+      else if (btn) SJ.toast(r && r.error ? SJ.syncStatusText() : 'Пока пусто. Проверь, что на другом устройстве включена синхронизация');
+    };
+    timer = setInterval(() => { if (!s.el.isConnected) clearInterval(timer); else check(); }, 8000);
+  };
+
+  /* вход с экрана приветствия: записи найдены — сразу на план, нет — ждём их или знакомимся */
   SJ.loginDone = async (who) => {
     const st = SJ.state;
     SJ.applyIdentity(who);
-    /* записи из Google Диска: если знакомство уже пройдено на другом устройстве — сразу в приложение */
     if (SJ.syncOn && SJ.syncOn()) {
       SJ.busy && SJ.busy(true, 'Загружаем твои записи…');
-      try { await SJ.sync.run({ initial: true }); } finally { SJ.busy && SJ.busy(false); }
-      if (SJ.state.onboarded) {
-        SJ.reset('plan');
-        setTimeout(() => SJ.toast(SJ.state.profile.name ? `С возвращением, ${SJ.state.profile.name}!` : 'Записи загружены'), 400);
-        return;
-      }
+      let r = null;
+      try { r = await SJ.sync.run({ initial: true }); } finally { SJ.busy && SJ.busy(false); }
+      if (SJ.state.onboarded) { SJ.welcomeBack(); return; }
+      if (r && !r.error) { if (!st.profile.name && who.name) { st.profile.name = who.name; SJ.save(true); } waitForRecords(who); return; }
     }
     syncNote(who);
     const prof = SJ.fetchProfile ? await SJ.fetchProfile() : null;
