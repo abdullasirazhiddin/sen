@@ -48,10 +48,23 @@
 
   /* ---------- настройки и библиотеки сервисов ---------- */
   const online = () => /^https?:$/.test(location.protocol);
+  /* Пока приложение Facebook не прошло проверку Meta, вход через него работает только у администраторов
+     и проверяющих Meta. Для них кнопка включается ссылкой ?fbtest=1 (выключается ?fbtest=0),
+     остальные пользователи её не видят. */
+  const FBT = 'senjurek.fbtest';
+  try {
+    const m = location.search.match(/[?&]fbtest=([01])\b/);
+    if (m) { if (m[1] === '1') localStorage.setItem(FBT, '1'); else localStorage.removeItem(FBT); }
+  } catch (e) {}
+  const fbTest = () => { try { return localStorage.getItem(FBT) === '1'; } catch (e) { return false; } };
   let cfgP = null;
   const getCfg = () => cfgP || (cfgP = (online() ? fetch(EP, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})) : Promise.resolve({}))
     .catch(() => ({}))
-    .then((d) => { if (!d.google && !d.facebook && !d.apple) setTimeout(() => { cfgP = null; }, 30000); return d; }));
+    .then((d) => {
+      if (d.facebook && d.facebookLive === false && !fbTest()) d.facebook = null;
+      if (!d.google && !d.facebook && !d.apple) setTimeout(() => { cfgP = null; }, 30000);
+      return d;
+    }));
 
   const scripts = {};
   const load = (src) => scripts[src] || (scripts[src] = new Promise((res, rej) => {
@@ -163,7 +176,12 @@
     }
     if (!st.profile.name && who.name) st.profile.name = who.name;
     SJ.save(true);
-    SJ.go('ob-intro');
-    setTimeout(() => SJ.toast('Сохранённый профиль не найден — давай познакомимся'), 400);
+    // новый пользователь: сразу к знакомству (имя уже подставлено) и окно — с каким аккаунтом связан профиль
+    SJ.go('ob-name');
+    setTimeout(() => SJ.sheet(`<div class="auth-done"><span class="auth-ic auth-${who.provider}">${LOGO[who.provider] || ''}</span>
+        <h3 class="h3 mt12">Вход через ${PROV[who.provider] ? PROV[who.provider].name : who.provider}</h3>
+        <div class="auth-done-who" translate="no"><b>${SJ.esc(who.name || '')}</b><span>${SJ.esc(who.email || '')}</span></div>
+        <p class="muted small mt12">Сохраним твой профиль в этом аккаунте: имя, год рождения и настройки. Email нужен, чтобы войти с другого устройства и связаться с тобой по вопросам сервиса.</p></div>
+        <button class="btn btn-dark mt20" data-act="close">Продолжить</button>`, {}), 450);
   };
 })();

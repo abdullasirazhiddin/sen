@@ -21,6 +21,15 @@
      POST { provider, token, nonce?, name? } → { ok, provider, id, token, email, name }
    ========================================================= */
 
+/* Публичные идентификаторы (не секреты — их видит любой посетитель страницы входа).
+   Переменные окружения с теми же именами важнее. */
+const PUBLIC = {
+  FACEBOOK_APP_ID: '1669027567523846',
+  // приложение Facebook прошло проверку Meta и опубликовано? До этого кнопка видна только по ссылке ?fbtest=1
+  FACEBOOK_LIVE: '0',
+};
+const withDefaults = (env) => ({ ...PUBLIC, ...Object.fromEntries(Object.entries(env || {}).filter(([, v]) => v !== undefined && v !== '')) });
+
 const enc = new TextEncoder();
 const hits = new Map();
 
@@ -134,11 +143,13 @@ const PROVIDERS = {
   apple: { ready: (e) => !!e.APPLE_CLIENT_ID, pub: (e) => e.APPLE_CLIENT_ID, check: apple },
 };
 
-export async function handleAuth(request, env = {}, ip = '') {
+export async function handleAuth(request, rawEnv = {}, ip = '') {
+  const env = withDefaults(rawEnv);
   const secretOk = !!authSecret(env);
   if (request.method === 'GET') {
     const out = { ok: true };
     for (const [k, p] of Object.entries(PROVIDERS)) out[k] = secretOk && p.ready(env) ? String(p.pub(env)) : null;
+    out.facebookLive = String(env.FACEBOOK_LIVE) === '1';
     return json(200, out);
   }
   if (request.method !== 'POST') return json(405, { error: 'Метод не поддерживается' });

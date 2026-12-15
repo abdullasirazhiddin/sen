@@ -907,3 +907,11 @@ a.btn{text-decoration:none}
 @keyframes needShake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 @media (prefers-reduced-motion:reduce){.consent.need .cbox{animation:none}.auth-btn.busy::after{animation-duration:2s}}
 .auth-btn[hidden]{display:none}
+.auth-done{display:flex;flex-direction:column;align-items:center;text-align:center}
+.auth-done .auth-ic{width:56px;height:56px}
+.auth-done .auth-ic .auth-logo{width:28px;height:28px}
+.auth-done .auth-ic.auth-facebook{background:#1877F2;color:#fff}
+.auth-done .auth-ic.auth-apple{background:#000;color:#fff}
+.auth-done-who{display:flex;flex-direction:column;gap:2px;margin-top:8px;font-size:15px}
+.auth-done-who span{color:var(--ink-2);font-size:14px}
+.auth-ic.auth-facebook{color:#1877F2}

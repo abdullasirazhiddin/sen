@@ -256,6 +256,9 @@
     /* при самом первом запуске язык берётся из браузера */
     init() {
       const s = SJ.state.settings;
+      // язык из адреса: ?lang=kk|ru|en (для ссылок и для записи видео для проверок)
+      const q = (location.search.match(/[?&]lang=(kk|ru|en)\b/) || [])[1];
+      if (q) { s.lang = q; s.langChosen = true; SJ.save(); }
       if (!s.langChosen && !SJ.state.onboarded && !s.langAuto) { s.lang = SJ.detectLang(); s.langAuto = true; SJ.save(); }
       if (!SJ.LANGS.some((x) => x.id === s.lang)) s.lang = 'ru';
       setDocLang(s.lang);
