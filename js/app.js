@@ -65,6 +65,39 @@
     }
   });
 
+  /* ---------- Переезд на новый адрес ----------
+     На прежнем адресе (CFG.movedFrom) Sen предлагает открыть основной (CFG.website).
+     Браузер хранит данные отдельно для каждого адреса, поэтому записи переходят через Google Диск:
+     окно появляется, только когда записи уже в Диске (или их ещё нет), — иначе сначала вход здесь. */
+  const MOVED_KEY = 'senjurek.movedShown';
+  const MAIN = ['welcome', 'plan', 'explore', 'timeline', 'insights'];
+  SJ.movedHost = () => !!CFG.website && (CFG.movedFrom || []).includes(location.hostname);
+  SJ.movedNotice = (force) => {
+    if (!SJ.movedHost() || SJ._unlocked === false) return;
+    if (!force) {
+      try { if (sessionStorage.getItem(MOVED_KEY)) return; } catch (e) {}
+      if (!MAIN.includes(SJ.parse().name || '')) return;
+      if (SJ.state.onboarded && !(SJ.syncOn && SJ.syncOn())) return; // записи ещё только на этом устройстве
+      if (document.querySelector('#app .overlay, #app .coach')) return;
+    }
+    try { sessionStorage.setItem(MOVED_KEY, '1'); } catch (e) {}
+    const url = CFG.website.replace(/\/+$/, '') + '/', host = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+    const synced = SJ.state.onboarded;
+    SJ.sheet(`<div class="moved"><span class="auth-ic sync-ic">${SJ.icon('globe')}</span>
+      <h3 class="h3 mt16">${SJ.esc(SJ.t('{0} переехал на новый адрес').replace('{0}', CFG.appName))}</h3>
+      <p class="moved-host mt8" translate="no">${SJ.esc(host)}</p>
+      <p class="small muted mt12">${synced ? 'Твои записи уже в Google Диске. Открой новый адрес и войди тем же аккаунтом Google — всё вернётся.' : 'Открой новый адрес — дальше всё работает там.'}</p>
+      <p class="small muted mt8">Если Sen установлен на экран «Домой», установи его заново с нового адреса, а старый значок удали.</p>
+      <div class="col mt20"><button class="btn btn-dark" data-act="go">Открыть новый адрес</button><button class="btn btn-ghost" data-act="close">Позже</button></div></div>`, {
+      go: async (t) => {
+        t.disabled = true;
+        if (SJ.syncOn && SJ.syncOn()) { try { await Promise.race([SJ.sync.run(), new Promise((r) => setTimeout(r, 6000))]); } catch (e) {} }
+        location.href = url;
+      },
+    });
+  };
+  if (SJ.movedHost()) window.addEventListener('hashchange', () => setTimeout(() => SJ.movedNotice(), 900));
+
   /* ---------- Запуск ---------- */
   SJ.load();
   SJ._unlocked = !(SJ.state.settings.pinEnabled && SJ.state.settings.pinHash);
@@ -80,6 +113,7 @@
     SJ.scheduleNotifications();
     if (SJ.syncClient) SJ.syncClient();
     if (!resumed && SJ.syncOn && SJ.syncOn()) setTimeout(() => SJ.sync.run(), 1200);
+    if (SJ.movedHost()) setTimeout(() => SJ.movedNotice(), 2200);
   };
   // сначала загружается словарь выбранного языка (для русского — сразу)
   SJ.i18n.init().then(start, start);

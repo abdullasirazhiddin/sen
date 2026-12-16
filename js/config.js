@@ -6,16 +6,17 @@
    ========================================================= */
 window.SJ_CONFIG = {
   appName: 'Sen',                 // название сервиса
-  brandName: 'Sen Jurek',         // бренд — так приложение подписано у Google (вход и Google Диск)
+  brandName: 'Sen Jurek',         // бренд (экосистема продуктов); у Google приложение подписано как «Sen»
   assistantName: 'Lupil mind',    // ИИ-собеседник — отдельный продукт Sen Jurek («Поговори с Lupil mind»)
   supportEmail: '',               // например: 'hello@senjurek.kz' — появится в «О нас»
   instagram: '',                  // например: 'https://instagram.com/senjurek'
-  website: '',                    // ссылка для кнопки «Поделиться Sen»
+  website: 'https://sen-by-senjurek.vercel.app',   // основной адрес Sen (кнопка «Поделиться Sen»)
+  movedFrom: ['sen-jurek.vercel.app'],             // прежние адреса: там Sen предлагает перейти на основной
 
   /* Ассистент на искусственном интеллекте (Google Gemini).
-     Ключ Gemini НЕ хранится в этой папке: он лежит на сервере (sen-jurek-server/.env или настройки хостинга),
+     Ключ Gemini НЕ хранится в этой папке: он лежит на сервере (Sen\server\.env или настройки хостинга),
      а приложение обращается к серверу по адресу endpoint. Ответ приходит по частям и «печатается».
-     endpoint — 'api/chat': так работает и локальный sen-jurek-server, и публикация на Vercel / Netlify
+     endpoint — 'api/chat': так работает и локальный сервер Sen\server, и публикация на Vercel / Netlify
                 (облачная функция в папках api/ и netlify/, ключ — в настройках хостинга, см. README).
                 Если сервер ассистента опубликован отдельно — укажите его полный адрес.
      Готовых шаблонных ответов нет: если сервер недоступен, Lupil mind честно сообщает, что не может ответить. */
@@ -35,7 +36,7 @@ window.SJ_CONFIG = {
   },
 
   /* База клиентов: имя, год рождения, контакт и согласия (без дневника и ответов на тесты).
-     endpoint 'api/clients' — облачная функция (Vercel / Netlify) или локальный sen-jurek-server.
+     endpoint 'api/clients' — облачная функция (Vercel / Netlify) или локальный сервер Sen\server.
      Хранилище должно находиться в Казахстане — см. ai/clients.mjs и README. */
   /* Вход через Google (js/auth.js; Facebook и Apple ID выключены). Ключи сервисов задаются на сервере
      (переменные AUTH_SECRET, GOOGLE_CLIENT_ID, FACEBOOK_APP_ID, FACEBOOK_APP_SECRET, APPLE_CLIENT_ID),

@@ -10,7 +10,7 @@
    в базе на территории Казахстана. Поэтому облачная функция сама ничего не хранит, а передаёт
    запросы в хранилище, которое указано в настройках хостинга:
 
-     CLIENTS_FORWARD_URL   адрес сервера в Казахстане, где работает sen-jurek-server (server.py),
+     CLIENTS_FORWARD_URL   адрес сервера в Казахстане, где работает сервер Sen\server (server.py),
                            например https://senjurek.kz/api/clients — рекомендуемый вариант
      CLIENTS_FORWARD_TOKEN общий секрет; тот же, что CLIENTS_TOKEN в .env сервера
 

@@ -1,4 +1,4 @@
-/* Sen Jurek — словарь: русский → English. Можно править прямо здесь; исходники переводов — sen-jurek-server/i18n.
+/* Sen Jurek — словарь: русский → English. Можно править прямо здесь; исходники переводов — Sen\server\i18n.
    Ключ — русская строка из приложения, значение — перевод. {0} — подставляемый фрагмент, # — число, {name} — имя. */
 window.SJ_DICT = window.SJ_DICT || {};
 window.SJ_DICT.en = {
@@ -2063,5 +2063,10 @@ window.SJ_DICT.en = {
 "Подробнее о {0}": "About {0}",
 "Поделиться {0} с друзьями": "Share {0} with friends",
 "ИИ-собеседник {0}": "{0} AI companion",
-"Выслушает и подскажет практику · с 18 лет": "Listens and suggests a practice · 18+"
+"Выслушает и подскажет практику · с 18 лет": "Listens and suggests a practice · 18+",
+"{0} переехал на новый адрес": "{0} has moved to a new address",
+"Твои записи уже в Google Диске. Открой новый адрес и войди тем же аккаунтом Google — всё вернётся.": "Your entries are already in Google Drive. Open the new address and sign in with the same Google account, and everything will be back.",
+"Открой новый адрес — дальше всё работает там.": "Open the new address; everything works there from now on.",
+"Если Sen установлен на экран «Домой», установи его заново с нового адреса, а старый значок удали.": "If Sen is installed on your Home Screen, install it again from the new address and remove the old icon.",
+"Открыть новый адрес": "Open the new address"
 };

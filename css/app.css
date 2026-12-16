@@ -941,3 +941,11 @@ a.btn{text-decoration:none}
 [data-theme="dark"] .sj-busy{background:rgba(20,20,20,.6)}
 .sj-busy-card{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);font-weight:600;font-size:15px;max-width:80%}
 .sj-spin{width:20px;height:20px;border-radius:50%;border:2.5px solid var(--brand-soft,#DDE8C8);border-top-color:var(--brand-deep,#6B8F3A);animation:spin .8s linear infinite;flex:none}
+
+/* ---------- Переезд на новый адрес ---------- */
+.moved{display:flex;flex-direction:column;align-items:center;text-align:center;padding:4px 4px 2px}
+.moved .auth-ic{width:56px;height:56px}
+.moved .col{width:100%}
+.moved-host{font-weight:700;font-size:16px;color:var(--brand-deep,#6B8F3A);word-break:break-all}
+.moved .auth-ic.sync-ic{background:var(--brand-soft);color:var(--ink)}
+.moved .auth-ic.sync-ic .ico{width:26px;height:26px}

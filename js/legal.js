@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   const SJ = window.SJ;
-  SJ.LEGAL_VERSION = '2026-12-16.1';
+  SJ.LEGAL_VERSION = '2026-12-16.2';
   const DATE = { ru: '16 декабря 2026 г.', kk: '2026 жылғы 16 желтоқсан', en: '16 December 2026' };
 
   const D = {};
@@ -101,7 +101,7 @@
 <p>Записи дневника и заметки, фото и голосовые заметки, отметки настроения, ответы на вопросы при знакомстве и на тесты, их результаты (в том числе колесо баланса), избранное, история чата с {AI}, сведения о согласиях и настройки хранятся в скрытой папке {APP} в твоём Google Диске. На устройстве хранится их рабочая копия — чтобы приложение работало быстро и без интернета. PIN-код (в виде хэша) и напоминания остаются только на устройстве.</p>
 <p>Вход через Google с доступом к этой папке обязателен: без него {APP} не может сохранять записи. Приложение получает доступ только к своей скрытой папке — другие твои файлы ему недоступны. Записи передаются напрямую между твоим устройством и Google: сервер {APP} их не получает и не хранит, оператор их не просматривает. Папку не видно в списке файлов, она занимает место из бесплатного объёма твоего аккаунта Google.</p>
 <p>Google LLC хранит папку на своих серверах, в том числе за пределами Республики Казахстан, по своим правилам. Это трансграничная передача персональных данных (статья 16 Закона № 94-V); она осуществляется на основании твоего согласия.</p>
-<p>Удалить записи: «Профиль» → «Аккаунт» → «Удалить аккаунт» — удаляет их из Google Диска и с устройства. «Выйти из аккаунта» убирает рабочую копию с устройства, а записи остаются в Google Диске. Копию можно удалить и в самом Google Диске: «Настройки» → «Управление приложениями» → {BRAND} → «Удалить скрытые данные приложения».</p>
+<p>Удалить записи: «Профиль» → «Аккаунт» → «Удалить аккаунт» — удаляет их из Google Диска и с устройства. «Выйти из аккаунта» убирает рабочую копию с устройства, а записи остаются в Google Диске. Копию можно удалить и в самом Google Диске: «Настройки» → «Управление приложениями» → {APP} → «Удалить скрытые данные приложения».</p>
 
 <h3>3. Какие данные мы обрабатываем</h3>
 <ul><li>имя (как к тебе обращаться);</li>
@@ -279,7 +279,7 @@
 <p>Күнделік жазбалары мен жазбалар, фотолар мен дауыстық жазбалар, көңіл-күй белгілері, танысу кезіндегі сұрақтарға және тестерге берілген жауаптар, олардың нәтижелері (оның ішінде өмір балансының дөңгелегі), таңдаулылар, {AI}-мен чат тарихы, келісімдер туралы мәліметтер және баптаулар Google Дискіңдегі {APP}-тің жасырын қалтасында сақталады. Құрылғыда қосымша жылдам әрі интернетсіз жұмыс істеуі үшін олардың жұмыс көшірмесі сақталады. PIN-код (хэш түрінде) және еске салғыштар тек құрылғыда қалады.</p>
 <p>Осы қалтаға қол жеткізу рұқсатымен Google арқылы кіру міндетті: онсыз {APP} жазбаларды сақтай алмайды. Қосымша тек өзінің жасырын қалтасына қол жеткізеді — басқа файлдарың оған қолжетімсіз. Жазбалар құрылғың мен Google арасында тікелей беріледі: {APP} сервері оларды алмайды және сақтамайды, оператор оларды қарамайды. Қалта файлдар тізімінде көрінбейді, ол Google аккаунтыңның тегін көлемінен орын алады.</p>
 <p>Google LLC қалтаны өз серверлерінде, соның ішінде Қазақстан Республикасынан тыс жерлерде, өз ережелері бойынша сақтайды. Бұл — дербес деректерді трансшекаралық беру (№ 94-V Заңның 16-бабы); ол сенің келісімің негізінде жүзеге асырылады.</p>
-<p>Жазбаларды жою: «Профиль» → «Аккаунт» → «Аккаунтты жою» — оларды Google Дискіден де, құрылғыдан да жояды. «Аккаунттан шығу» жұмыс көшірмесін құрылғыдан алып тастайды, ал жазбалар Google Дискіде қалады. Көшірмені Google Дискінің өзінде де жоюға болады: «Баптаулар» → «Қолданбаларды басқару» → {BRAND} → «Қолданбаның жасырын деректерін жою».</p>
+<p>Жазбаларды жою: «Профиль» → «Аккаунт» → «Аккаунтты жою» — оларды Google Дискіден де, құрылғыдан да жояды. «Аккаунттан шығу» жұмыс көшірмесін құрылғыдан алып тастайды, ал жазбалар Google Дискіде қалады. Көшірмені Google Дискінің өзінде де жоюға болады: «Баптаулар» → «Қолданбаларды басқару» → {APP} → «Қолданбаның жасырын деректерін жою».</p>
 
 <h3>3. Біз қандай деректерді өңдейміз</h3>
 <ul><li>атың (саған қалай жүгіну керек);</li>
@@ -457,7 +457,7 @@
 <p>Journal entries and notes, photos and voice notes, mood check-ins, answers to the onboarding questions and tests, their results (including the life balance wheel), favourites, chat history with {AI}, consent records and settings are stored in the hidden {APP} folder in your Google Drive. A working copy is kept on your device so the app works quickly and offline. Your PIN (as a hash) and reminders stay only on the device.</p>
 <p>Signing in with Google with access to this folder is required: without it {APP} cannot save entries. The app can access only its own hidden folder — your other files are not available to it. Entries travel directly between your device and Google: the {APP} server does not receive or store them, and the operator does not look at them. The folder is not shown in your file list and uses space from your Google account’s free storage.</p>
 <p>Google LLC stores the folder on its servers, including outside the Republic of Kazakhstan, under its own rules. This is a cross-border transfer of personal data (Article 16 of Law No. 94-V), made on the basis of your consent.</p>
-<p>To delete entries: Profile → Account → Delete account removes them from Google Drive and from the device. Sign out removes the working copy from the device, while your entries stay in Google Drive. You can also delete the copy in Google Drive itself: Settings → Manage apps → {BRAND} → Delete hidden app data.</p>
+<p>To delete entries: Profile → Account → Delete account removes them from Google Drive and from the device. Sign out removes the working copy from the device, while your entries stay in Google Drive. You can also delete the copy in Google Drive itself: Settings → Manage apps → {APP} → Delete hidden app data.</p>
 
 <h3>3. What data we process</h3>
 <ul><li>your name (how to address you);</li>
