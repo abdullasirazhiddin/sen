@@ -80,7 +80,6 @@
     SJ.scheduleNotifications();
     if (SJ.syncClient) SJ.syncClient();
     if (!resumed && SJ.syncOn && SJ.syncOn()) setTimeout(() => SJ.sync.run(), 1200);
-    if (!resumed && SJ.syncNudge) setTimeout(() => SJ.syncNudge(), 2500); // старый вход без синхронизации — предложить включить
   };
   // сначала загружается словарь выбранного языка (для русского — сразу)
   SJ.i18n.init().then(start, start);

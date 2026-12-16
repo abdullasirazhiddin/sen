@@ -167,7 +167,7 @@
   SJ.route('community', {
     render: () => {
       const qi = qIndex(), q = C.communityQuestions[qi], mine = SJ.state.community.answers[q];
-      const team = { pid: 'team' + qi, dark: 1, name: 'Команда ' + APP, ava: A.logo(22), when: 'Сегодня', text: C.teamAnswers[qi] };
+      const team = { pid: 'team' + qi, dark: 1, name: 'Команда ' + (CFG.brandName || 'Sen Jurek'), ava: A.logo(22), when: 'Сегодня', text: C.teamAnswers[qi] };
       return `${SJ.topbar({ title: '', right: `<button class="icon-btn filled" data-go="community-history" aria-label="История">${I('history')}</button>` })}<h1 class="h1" style="margin-top:-8px">Сообщество</h1>
         <div class="card mt16" style="background:linear-gradient(160deg,var(--brand),#DDECC8);color:#1F1F1F;box-shadow:none;padding:20px"><div class="small bold" style="opacity:.7">Вопрос дня</div><div class="h2 mt8" style="line-height:1.3">${E(q)}</div>
           <div style="display:grid;place-items:center;margin:16px 0">${A.people(120)}</div>

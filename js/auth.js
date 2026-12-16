@@ -170,21 +170,23 @@
       if (!SJ.state.profile.name && who.name) SJ.state.profile.name = who.name;
       if (SJ.saveConsents) SJ.saveConsents({ news: !!pend.news });
       if (SJ.syncOn()) await SJ.sync.run({ initial: true });
-      if (SJ.state.onboarded && pend.later) { SJ.toast('Профиль сохранён'); SJ.reset('account'); }
+      if (SJ.state.onboarded && pend.later && pend.gate) { SJ.reset('plan'); if (SJ.syncOn()) setTimeout(() => SJ.toast('Готово! Записи сохранены в твоём Google Диске', 2600), 400); }
+      else if (SJ.state.onboarded && pend.later) { SJ.toast('Профиль сохранён'); SJ.reset('account'); }
       else if (SJ.state.onboarded) SJ.welcomeBack(); // в Google Диске нашлись записи с другого устройства
       else { SJ.state.onboarded = true; SJ.save(true); SJ.reset('plan'); }
       syncNote(who);
     },
     reconnect: async (who) => {
       const c = SJ.state.client || {};
+      if (!SJ.state.onboarded) return SJ.loginDone(who); // вход с первого экрана, доступ к Диску дали со второй попытки
       if (c.id && c.id !== who.id) { SJ.toast('Это другой аккаунт Google. Выйди из аккаунта, чтобы войти в другой.'); return; }
       SJ.applyIdentity(who);
       if (SJ.syncOn()) { await SJ.sync.run(); SJ.toast('Синхронизация с Google Диском включена'); } else syncNote(who);
-      SJ.refresh();
+      if (SJ.parse().name === 'connect' && SJ.syncOn()) SJ.reset(SJ.state.onboarded ? 'plan' : 'welcome'); else SJ.refresh();
     },
   };
   /* пользователь не разрешил доступ к Google Диску (галочка на странице Google) */
-  const syncNote = (who) => { if (who && who.drive && !who.drive.ok) setTimeout(() => SJ.toast('Без доступа к Google Диску записи останутся только на этом устройстве'), 600); };
+  const syncNote = (who) => { if (who && who.drive && !who.drive.ok) setTimeout(() => SJ.toast('Без доступа к Google Диску Sen не может сохранять записи'), 600); };
 
   /* вход: окно сервиса → проверка на сервере → { provider, id, token, email, name } */
   SJ.signIn = async (p, ctx) => {
@@ -234,8 +236,8 @@
     const s = SJ.sheet(`<div class="auth-done"><span class="auth-ic auth-google">${LOGO.google}</span>
         <h3 class="h3 mt12">В Google Диске пока нет твоих записей</h3>
         <div class="auth-done-who" translate="no"><b>${SJ.esc(who.name || '')}</b><span>${SJ.esc(who.email || '')}</span></div>
-        <p class="muted small mt12">Записи есть на другом устройстве? Открой Sen Jurek там и нажми «Профиль → Аккаунт → Включить синхронизацию». Они появятся здесь сами — окно можно не закрывать.</p>
-        <p class="muted small mt8">Впервые в Sen Jurek? Начни знакомство — это займёт пару минут.</p></div>
+        <p class="muted small mt12">Записи есть на другом устройстве? Открой там Sen и войди в этот же аккаунт Google — записи появятся здесь сами, окно можно не закрывать.</p>
+        <p class="muted small mt8">Впервые в Sen? Начни знакомство — это займёт пару минут.</p></div>
         <div class="col mt20"><button class="btn btn-dark md" data-act="again">Проверить снова</button><button class="btn btn-ghost" data-act="start">Начать знакомство</button></div>`,
     {
       again: (b) => check(b),
@@ -264,6 +266,7 @@
       if (r && !r.error) { if (!st.profile.name && who.name) { st.profile.name = who.name; SJ.save(true); } waitForRecords(who); return; }
     }
     syncNote(who);
+    if (SJ.needAccount && SJ.needAccount()) { SJ.reset('connect'); return; } // без доступа к Google Диску дальше нельзя
     const prof = SJ.fetchProfile ? await SJ.fetchProfile() : null;
     if (prof && prof.name) {
       st.profile.name = prof.name;

@@ -48,7 +48,7 @@
       mail: () => (location.href = 'mailto:' + CFG.supportEmail),
       wipe: async () => {
         const srv = SJ.state.client && SJ.state.client.syncedAt, drive = SJ.syncOn && SJ.syncOn();
-        if (!(await SJ.confirm({ title: 'Удалить все данные?', text: 'Все записи, отметки настроения и настройки будут удалены с этого устройства.' + (drive ? ' Копия в твоём Google Диске тоже будет удалена — на других устройствах записи исчезнут при следующей синхронизации.' : '') + (srv ? ' Профиль в базе Sen Jurek тоже будет удалён, а согласие — отозвано.' : '') + ' Это действие нельзя отменить. Перед удалением можно сделать экспорт.', ok: 'Удалить навсегда' }))) return;
+        if (!(await SJ.confirm({ title: 'Удалить все данные?', text: 'Все записи, отметки настроения и настройки будут удалены с этого устройства.' + (drive ? ' Копия в твоём Google Диске тоже будет удалена — на других устройствах записи исчезнут при следующей синхронизации.' : '') + (srv ? ' Профиль в базе Sen тоже будет удалён, а согласие — отозвано.' : '') + ' Это действие нельзя отменить. Перед удалением можно сделать экспорт.', ok: 'Удалить навсегда' }))) return;
         if (drive) { SJ.busy(true, 'Удаляем копию из Google Диска…'); const ok = await SJ.sync.wipeRemote(); SJ.busy(false); if (!ok) return SJ.toast('Не удалось удалить копию из Google Диска: нет связи. Попробуй позже.'); }
         if (srv && !(await SJ.deleteClient())) return SJ.toast('Не удалось удалить профиль с сервера: нет связи. Попробуй позже.');
         const lang = SJ.lang();
@@ -70,7 +70,7 @@
           <button class="item" data-go="edit-gender"><span class="label"><span class="sub">Как ты себя идентифицируешь?</span>${E((GENDERS.find((g) => g[0] === p.gender) || [0, 'Не указано'])[1])}</span>${I('chevron-right', 'sm')}</button>
           <button class="item" data-go="edit-birth"><span class="label"><span class="sub">Год рождения</span>${E(p.birthYear || 'Не указан')}</span>${I('chevron-right', 'sm')}</button>
         </div>
-        <div class="list-title">Профиль в базе Sen Jurek</div>
+        <div class="list-title">Аккаунт ${E(APP)}</div>
         <div class="list">
           ${SJ.signedIn() ? `<button class="item" data-go="ob-account"><span class="auth-ic sm auth-${c.provider}">${SJ.providerLogo(c.provider)}</span><span class="label"><span class="sub">Вход через ${SJ.providerName(c.provider)}</span><span translate="no">${E(c.email || c.authName || '')}</span></span>${I('chevron-right', 'sm')}</button>`
     : `<button class="item" data-go="ob-account"><span class="label"><span class="sub">Вход через Google</span>Профиль не сохранён</span><span class="xs bold brand-t">Сохранить</span>${I('chevron-right', 'sm')}</button>`}
@@ -78,17 +78,19 @@
           ${SJ.signedIn() && !SJ.syncOn() && SJ.syncAvailable() && c.provider === 'google' ? `<button class="item" data-act="syncOn"><span class="ic">${I('cloud', 'sm')}</span><span class="label">Включить синхронизацию<span class="sub">Записи появятся на всех устройствах, где ты вошёл(ла) через Google</span></span><span class="xs bold brand-t">Включить</span></button>` : ''}
           ${SJ.signedIn() ? `<button class="item" data-go="consents"><span class="label"><span class="sub">Документы и согласия</span>Согласия</span>${I('chevron-right', 'sm')}</button>` : ''}
           ${SJ.signedIn() ? `<button class="item" data-act="signOut"><span class="ic">${I('log-out', 'sm')}</span><span class="label">Выйти из аккаунта</span>${I('chevron-right', 'sm')}</button>` : ''}
-          ${SJ.signedIn() ? `<button class="item danger" data-act="delSrv"><span class="label">Удалить профиль с сервера<span class="sub">${SJ.syncOn() ? 'Отозвать согласие и удалить копию записей из Google Диска. Записи на устройстве останутся' : 'Отозвать согласие. Записи на устройстве останутся'}</span></span></button>` : ''}
+          ${SJ.signedIn() ? `<button class="item danger" data-act="delSrv"><span class="label">Удалить аккаунт<span class="sub">Записи будут удалены из Google Диска и с этого устройства, согласия — отозваны</span></span>${I('chevron-right', 'sm')}</button>` : ''}
         </div>
         ${SJ.signedIn() && !SJ.syncOn() && !c.syncedAt && c.lastError ? `<div class="notice mt16">${I('cloud', 'sm')}<span class="small">Профиль пока сохранён только на устройстве и будет отправлен в базу, как только она станет доступна.</span></div>` : ''}
-        <div class="notice mt24">${I('shield-check', 'sm')}<span class="small">${SJ.syncOn() ? 'Записи хранятся на этом устройстве и в скрытой папке Sen Jurek в твоём Google Диске — так они есть на всех устройствах, где ты вошёл(ла). Сервер Sen Jurek эти записи не получает, и мы их не видим.' : 'В базе хранятся только имя, год рождения, способ входа и email аккаунта, язык и сведения о согласиях. Дневник, настроение и ответы на тесты остаются на этом устройстве — перенести их можно через экспорт и импорт в профиле.'}</span></div>`;
+        <div class="notice mt24">${I('shield-check', 'sm')}<span class="small">Записи хранятся в скрытой папке ${E(APP)} в твоём Google Диске, а на этом устройстве — их рабочая копия. Сервер ${E(APP)} эти записи не получает, и мы их не видим.</span></div>`;
     },
     actions: {
       delSrv: async () => {
-        const drive = SJ.syncOn();
-        if (!(await SJ.confirm({ title: 'Удалить профиль с сервера?', text: 'Имя, год рождения, email и сведения о согласиях будут удалены из базы Sen Jurek, а согласие на обработку персональных данных — отозвано.' + (drive ? ' Копия записей в Google Диске тоже будет удалена.' : '') + ' Записи на этом устройстве останутся.', ok: 'Удалить' }))) return;
-        if (drive) { SJ.busy(true, 'Удаляем копию из Google Диска…'); const ok = await SJ.sync.wipeRemote(); SJ.busy(false); if (!ok) return SJ.toast('Не удалось удалить копию из Google Диска: нет связи. Попробуй позже.'); SJ.sync.forget(); }
-        if (await SJ.deleteClient()) { SJ.toast('Профиль удалён с сервера'); SJ.refresh(); }
+        if (!(await SJ.confirm({ title: 'Удалить аккаунт?', text: 'Все записи будут удалены из твоего Google Диска и с этого устройства, а согласия — отозваны. На других устройствах записи исчезнут при следующей синхронизации. Это действие нельзя отменить. Перед удалением можно сделать экспорт.', ok: 'Удалить навсегда' }))) return;
+        SJ.busy(true, 'Удаляем записи из Google Диска…'); const ok = await SJ.sync.wipeRemote(); SJ.busy(false);
+        if (!ok) return SJ.toast('Не удалось удалить записи из Google Диска: нет связи. Попробуй позже.');
+        const srv = SJ.state.client && SJ.state.client.syncedAt;
+        if (srv && SJ.deleteClient && !(await SJ.deleteClient())) return SJ.toast('Не удалось удалить профиль с сервера: нет связи. Попробуй позже.');
+        await SJ.signOut(true); SJ.toast('Аккаунт удалён');
       },
       signOut: () => SJ.signOutFlow(),
       syncNow: async () => { const r = await SJ.sync.run(); if (r && r.error) SJ.toast(SJ.syncStatusText()); else if (r && !r.skipped) SJ.toast('Синхронизировано'); SJ.refresh(); },
@@ -139,18 +141,18 @@
           ${item('Обработка персональных данных', c.pd ? `Дано: ${d(c.pd)}` : 'Не дано', `<button class="link bold" data-act="doc" data-doc="consent">Открыть</button>`)}
           ${c.parent ? item('Согласие законного представителя', `Дано: ${d(c.parent)}`) : ''}
           <div class="item"><span class="label">Новости и полезные материалы<span class="sub">${c.news ? `Дано: ${d(c.news)}` : 'Не дано'}</span></span>${SJ.switchHTML('news', !!c.news)}</div>
-          ${SJ.aiAvailable() ? `<div class="item"><span class="label">Чат с ассистентом на основе ИИ<span class="sub">${ai ? `Дано: ${d(ai)} · передача сообщений в Google` : 'Не дано'}</span></span>${ai ? `<button class="link bold" data-act="aiOff">Отозвать</button>` : `<button class="link bold" data-act="aiOn">Включить</button>`}</div>` : ''}
+          ${SJ.aiAvailable() ? `<div class="item"><span class="label">${E(CFG.assistantName)} — ИИ-собеседник<span class="sub">${SJ.aiConsented() ? `Дано: ${d(ai)} · сообщения передаются в Google (Gemini)` : 'Не дано — чат закрыт'}</span></span>${SJ.aiConsented() ? `<button class="link bold" data-act="aiOff">Отозвать</button>` : `<button class="link bold" data-act="aiOn">Открыть чат</button>`}</div>` : ''}
         </div>
-        <p class="small muted mt16">Чтобы отозвать согласие на обработку персональных данных полностью, удали профиль с сервера в разделе «Аккаунт».</p>`;
+        <p class="small muted mt16">Чтобы отозвать согласие на обработку персональных данных полностью, удали аккаунт в разделе «Аккаунт».</p>`;
     },
     actions: {
       doc: (t) => SJ.showLegal(t.dataset.doc),
       news: (t) => { const c = SJ.state.client; c.consents.news = t.checked ? new Date().toISOString() : ''; SJ.save(); SJ.refresh(); },
       aiOff: async () => {
-        if (!(await SJ.confirm({ title: 'Отозвать согласие на чат с ИИ?', text: 'Сообщения больше не будут передаваться в Google. Ассистент будет отвечать по встроенным сценариям поддержки.', ok: 'Отозвать' }))) return;
-        const st = SJ.state; st.chatAiConsent = ''; st.chatAiDeclined = true; if (st.client && st.client.consents) st.client.consents.ai = ''; SJ.save(); SJ.refresh();
+        if (!(await SJ.confirm({ title: `Отозвать согласие на ${CFG.assistantName}?`, text: `Чат ${CFG.assistantName} закроется, и сообщения больше не будут передаваться в Google. Открыть его снова можно в любой момент, заново приняв условия.`, ok: 'Отозвать' }))) return;
+        const st = SJ.state; st.chatAiConsent = ''; st.chatAiTerms = ''; if (st.client && st.client.consents) st.client.consents.ai = ''; SJ.save(); SJ.refresh();
       },
-      aiOn: () => { SJ.state.chatAiDeclined = false; SJ.save(); SJ.go('chat'); },
+      aiOn: () => SJ.go('chat'),
     },
   });
 

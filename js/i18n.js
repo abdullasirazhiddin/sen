@@ -238,9 +238,9 @@
     }));
   }
   const META = {
-    ru: ['Sen Jurek — забота о себе каждый день', 'Sen Jurek помогает справляться со стрессом: трекер настроения, умный дневник, дыхание, медитации, звуки для сна и поддержка.'],
-    kk: ['Sen Jurek — күн сайын өзіңе қамқорлық', 'Sen Jurek стресті жеңуге көмектеседі: көңіл-күй трекері, ақылды күнделік, тыныс алу, медитация, ұйқыға арналған дыбыстар және қолдау.'],
-    en: ['Sen Jurek — everyday self-care', 'Sen Jurek helps you cope with stress: mood tracker, smart journal, breathing, meditations, sleep sounds and support.'],
+    ru: ['Sen — забота о себе каждый день', 'Sen от Sen Jurek помогает справляться со стрессом: трекер настроения, умный дневник, дыхание, медитации, звуки для сна и ИИ-собеседник Lupil mind.'],
+    kk: ['Sen — күн сайын өзіңе қамқорлық', 'Sen Jurek ұсынатын Sen стресті жеңуге көмектеседі: көңіл-күй трекері, ақылды күнделік, тыныс алу, медитация, ұйқыға арналған дыбыстар және Lupil mind ЖИ-сұхбаттасы.'],
+    en: ['Sen — everyday self-care', 'Sen by Sen Jurek helps you cope with stress: mood tracker, smart journal, breathing, meditations, sleep sounds and the Lupil mind AI companion.'],
   };
   function setDocLang(id) {
     document.documentElement.lang = SJ.langInfo(id).html;

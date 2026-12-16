@@ -794,6 +794,21 @@ a.btn{text-decoration:none}
 .article-body.legal a{color:var(--brand-deep);font-weight:700}
 .legal-note{background:var(--brand-soft);border-radius:16px;padding:14px 16px;margin:4px 0 16px;font-size:15px;line-height:1.55}
 .msg-note.ai{color:var(--brand-deep)}
+/* ---------- Lupil mind ---------- */
+.chat-title{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.chat-gate{flex:1;overflow:auto;padding:8px 22px 28px;position:relative;z-index:1;max-width:560px;width:100%;margin:0 auto}
+.gate-logo{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:8px}
+.gate-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.gate-list li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:18px;background:var(--surface);font-size:14px;line-height:1.45}
+.gate-list li .ico{flex:none;margin-top:1px;color:var(--brand-deep)}
+.chat-empty{margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;max-width:320px;padding:24px 0}
+.help-card{align-self:stretch;margin:4px 0 2px;padding:14px 16px;border-radius:18px;background:var(--brand-soft);color:var(--ink)}
+.help-card b{display:flex;align-items:center;gap:8px}
+.help-card ul{margin:6px 0 0;padding-left:18px}
+.help-card a{color:inherit;font-weight:700}
+.help-card .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chat-err{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:var(--surface);border:1.5px solid var(--line);color:var(--ink-2)}
+.logo-by{margin-left:2px;letter-spacing:0;white-space:nowrap}
 .lang-pill.inline{position:static;transform:none;animation:none}
 .lang-pill.inline:active{transform:scale(.97)}
 
@@ -836,7 +851,9 @@ a.btn{text-decoration:none}
 .ex-grid{display:grid;grid-template-columns:repeat(var(--cols),var(--tile));justify-content:space-between;row-gap:18px;container-type:inline-size}
 .ex-tile{width:var(--tile);display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--ink-2);-webkit-tap-highlight-color:transparent}
 .ex-tile .sq{width:var(--tile);height:var(--tile);border-radius:calc(var(--tile) * .3);background:var(--surface);display:grid;place-items:center}
-.ex-tile:active .sq{opacity:.75}
+/* плитки не меняют фон ни при наведении, ни при нажатии; рамка — только для клавиатуры */
+.ex-tile:focus-visible{outline:none}
+.ex-tile:focus-visible .sq{outline:2px solid var(--ink);outline-offset:3px}
 /* подпись — по центру под иконкой, не шире ~12 знаков: длинная переходит на вторую строку по словам */
 .ex-tile .tl.brk{overflow-wrap:anywhere}
 .ex-tile .tl{width:calc(var(--tile) + 30px);flex:none;font-size:13px;font-weight:500;line-height:1.25;text-align:center;white-space:normal;overflow-wrap:normal;hyphens:manual;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
@@ -866,19 +883,20 @@ a.btn{text-decoration:none}
   .ex-tile .tl{font-size:14px}
   .ex-rail{display:grid;gap:16px;overflow:visible;margin:0;padding:0;scroll-snap-type:none}
   .ex-cols{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
-  .ex-discs{grid-template-columns:repeat(4,minmax(0,1fr))}
+  /* «Обнаружить» на планшете: две широкие карточки в ряд, значок слева, текст справа — легко попасть пальцем */
+  .ex-discs{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ex-col,.ex-disc{width:auto}
   .ex-col .art{height:150px}
   .ex-col .meta b{font-size:16.5px}
-  .ex-disc{min-height:150px}
-  .ex-disc-b{padding:18px}
-  .ex-disc-b b{font-size:16px}
+  .ex-disc{min-height:112px}
+  .ex-disc-b{flex-direction:row;align-items:center;gap:16px;padding:18px 56px 18px 20px}
+  .ex-disc-b b{font-size:17px;line-height:1.3;overflow-wrap:normal;hyphens:manual;text-wrap:balance}
+  .ex-disc-x{top:10px;right:10px;width:36px;height:36px}
 }
 @media (min-width:1100px){
   .ex-screen{--col:820px}
   .ex{--tile:76px}
 }
-@media (hover:hover){.ex-tile:hover .sq{background:color-mix(in srgb,var(--brand) 14%,var(--surface))}}
 .ex .nobr{overflow-wrap:normal!important;hyphens:manual!important}
 
 /* ---------- Вход через Google, Facebook и Apple ID ---------- */

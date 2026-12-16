@@ -1,5 +1,5 @@
 /* =========================================================
-   Sen Jurek — онбординг: заставка, дыхание, знакомство, квиз, отчёт
+   Sen — онбординг: заставка, дыхание, знакомство, квиз, отчёт, вход через Google
    ========================================================= */
 (function () {
   'use strict';
@@ -13,8 +13,13 @@
     if (r.name === 'lock' || r.name === 'splash') return null;
     if (st.settings.pinEnabled && st.settings.pinHash && !SJ._unlocked) return 'lock?next=' + encodeURIComponent(r.path || 'plan');
     if (!st.onboarded && !OPEN.includes(r.name)) return 'splash';
+    // режима без входа нет: записи хранятся только в Google Диске пользователя
+    if (st.onboarded && !OPEN.includes(r.name) && !FREE.includes(r.name) && SJ.needAccount()) return SJ.signedIn() ? 'connect' : 'ob-account';
     return null;
   };
+  const FREE = ['connect', 'notice'];
+  /* нужен вход через Google с доступом к Google Диску? (открытый двойным щелчком файл — без проверки) */
+  SJ.needAccount = () => /^https?:$/.test(location.protocol) && !(SJ.signedIn() && (SJ.state.client || {}).provider === 'google' && SJ.syncOn && SJ.syncOn());
 
   const progress = (i) => {
     const total = C.quiz.length + 5;
@@ -100,7 +105,7 @@
   SJ.route('welcome', {
     cls: 'flush',
     render: () => `<div class="glow"></div><div class="flex-screen" style="padding:0 22px">
-      <div class="row between" style="height:60px">${A.wordmark(26)}<div class="row" style="gap:4px"><button class="link bold" style="padding:8px" data-act="restore">Войти</button>${SJ.langPill(true)}</div></div>
+      <div class="row between" style="height:60px">${A.wordmark(26, true)}<div class="row" style="gap:4px"><button class="link bold" style="padding:8px" data-act="restore">Войти</button>${SJ.langPill(true)}</div></div>
       <div style="display:flex;justify-content:center;align-items:flex-end;gap:0;margin-top:10px;position:relative;height:250px">
         <div style="position:absolute;left:6px;top:20px">${A.blob('w1', 'sand', 84)}</div>
         <div style="position:absolute;right:4px;top:50px">${A.blob('w2', 'olive', 70)}</div>
@@ -108,26 +113,16 @@
       <h1 class="h1 xl center-t mt16">Добро пожаловать в ${E(APP)}</h1>
       <p class="lead center-t mt12">Место, где можно выдохнуть: дыхание, дневник, медитации и поддержка — в одном приложении.</p>
       <div class="bottom-cta" style="padding-bottom:22px"><button class="btn btn-dark" data-go="ob-intro">Начать</button><button class="btn btn-ghost mt8" data-act="restore">У меня уже есть аккаунт</button>
-      <p class="xs faint center-t mt12">Нажимая «Начать», ты принимаешь условия: <a href="#/legal/terms">Правила</a> и <a href="#/legal/privacy">Политика конфиденциальности</a>.</p></div>
-      <input type="file" id="restoreFile" accept="application/json,.json" class="hidden"></div>`,
-    mount(el) {
-      el.querySelector('#restoreFile').addEventListener('change', async (e) => {
-        const f = e.target.files[0]; if (!f) return;
-        try { await SJ.importAll(f); SJ.applyTheme(); SJ.toast('Данные восстановлены'); SJ.reset(SJ.state.onboarded ? 'plan' : 'ob-intro'); }
-        catch (err) { SJ.toast(err.message || 'Не удалось прочитать файл'); }
-      });
-    },
+      <p class="xs faint center-t mt12">Нажимая «Начать», ты принимаешь условия: <a href="#/legal/terms">Правила</a> и <a href="#/legal/privacy">Политика конфиденциальности</a>.</p></div></div>`,
     actions: {
       restore: () => {
         SJ.authPrepare();
-        SJ.sheet(`<h3 class="h3">Вход в ${E(APP)}</h3><p class="muted mt8">Войди тем же способом, которым сохранял(а) профиль.</p>
+        SJ.sheet(`<h3 class="h3">Вход в ${E(APP)}</h3><p class="muted mt8">Войди через тот же аккаунт Google — записи загрузятся из твоего Google Диска.</p>
           <div class="mt20">${SJ.authButtons('login')}</div>
-          <div class="or-line mt20"><span>или</span></div>
-          <button class="btn btn-ghost mt12" data-act="pick">${I('upload', 'sm')} Восстановить из файла</button>
-          <p class="xs faint center-t mt12">${SJ.syncAvailable() ? 'После входа через Google записи загрузятся из твоего Google Диска.' : 'Дневник, настроение и заметки хранятся только на устройстве — перенести их можно файлом резервной копии из раздела «Экспорт данных».'}</p>`,
+          <p class="xs faint center-t mt12">Входя, ты принимаешь условия: <a href="#/legal/terms" data-act="doc" data-doc="terms">Правила</a> и <a href="#/legal/privacy" data-act="doc" data-doc="privacy">Политика конфиденциальности</a>.</p>`,
           {
-            login: async (b, e, close) => { const who = await SJ.authWith(b.dataset.p, b); if (!who) return; close(); await SJ.loginDone(who); },
-            pick: (b, e, close) => { close(); document.getElementById('restoreFile').click(); },
+            login: async (b, e, close) => { const who = await SJ.authWith(b.dataset.p, b, { ctx: 'login' }); if (!who) return; close(); await SJ.loginDone(who); },
+            doc: (b, e, close) => { e.preventDefault(); close(); SJ.showLegal(b.dataset.doc); },
           });
       },
     },
@@ -236,7 +231,7 @@
           <div class="bottom-cta"><button class="btn btn-dark" data-act="cont">Продолжить</button></div></div>`;
       }
       if (q.type === 'features') {
-        const f = [['sparkles', 'Персональная программа', 'Задания на каждый день по твоим целям'], ['wind', 'Больше 50 практик', 'Дыхание, медитации, звуки, аффирмации'], ['chart-no-axes-column', 'Инсайты о настроении', 'Графики и еженедельные обзоры'], ['mind', 'Ассистент ' + CFG.assistantName, 'Выслушает и подскажет практику'], ['life-buoy', 'Первая помощь', 'Быстрые техники для трудных моментов'], ['lock', 'Приватно', 'Дневник, заметки и ответы на тесты хранятся только на твоём устройстве']];
+        const f = [['sparkles', 'Персональная программа', 'Задания на каждый день по твоим целям'], ['wind', 'Больше 50 практик', 'Дыхание, медитации, звуки, аффирмации'], ['chart-no-axes-column', 'Инсайты о настроении', 'Графики и еженедельные обзоры'], ['mind', 'ИИ-собеседник ' + CFG.assistantName, 'Выслушает и подскажет практику · с 18 лет'], ['life-buoy', 'Первая помощь', 'Быстрые техники для трудных моментов'], ['lock', 'Приватно', 'Дневник, заметки и ответы на тесты хранятся только на твоём устройстве']];
         return `<div class="glow"></div><div class="flex-screen">${top}<h1 class="h1 center-t mt8">Что тебя ждёт в ${E(APP)}</h1>
           <div class="card mt24">${f.map((x, k) => `<div class="row ${k ? 'mt16' : ''}">${A.dotIcon(x[0])}<div class="grow"><div class="bold">${x[1]}</div><div class="small muted">${x[2]}</div></div></div>`).join('')}</div>
           <div class="bottom-cta"><button class="btn btn-dark" data-act="cont">Продолжить</button></div></div>`;
@@ -370,25 +365,25 @@
   const finishOnboarding = () => { const st = SJ.state; st.onboarded = true; SJ.save(true); SJ.reset('plan'); };
   SJ.route('ob-account', {
     render: () => {
-      const st = SJ.state, c = st.client || {}, minor = SJ.isMinor(), later = st.onboarded, signed = SJ.signedIn(), had = !!(c.consents && c.consents.pd && signed);
+      const st = SJ.state, c = st.client || {}, minor = SJ.isMinor(), signed = SJ.signedIn(), had = !!(c.consents && c.consents.pd && signed);
+      const gate = st.onboarded && !signed, later = st.onboarded && signed; // gate — профиль без входа (из прежней версии): войти обязательно
       const doc = (path, label) => `<a href="#/${path}" data-act="doc" data-doc="${path}">${label}</a>`;
       const box = (id, html, req, on) => `<label class="consent"><input type="checkbox" id="${id}" ${req ? 'data-req' : ''} ${on ? 'checked' : ''}><span class="cbox">${I('check', 'xs', 3)}</span><span class="small">${html}</span></label>`;
       const cs = c.consents || {};
-      return `<div class="glow soft"></div><div class="flex-screen">${later ? SJ.topbar() : progress(C.quiz.length + 5)}
-        <h1 class="h1 mt8">${later ? 'Профиль Sen Jurek' : 'Сохрани свой профиль'}</h1>
-        <p class="muted mt8" data-sync-note>${syncNoteText()}</p>
+      return `<div class="glow soft"></div><div class="flex-screen">${gate ? SJ.topbar({ back: false, right: SJ.langPill() }) : later ? SJ.topbar() : progress(C.quiz.length + 5)}
+        <h1 class="h1 mt8">${gate ? 'Войди через Google' : later ? `Профиль ${E(APP)}` : 'Сохрани свой профиль'}</h1>
+        <p class="muted mt8" data-sync-note>${gate ? `Теперь ${E(APP)} хранит записи только в твоём Google Диске. Войди через Google — записи с этого устройства перенесутся туда и будут доступны на всех твоих устройствах.` : syncNoteText()}</p>
         ${signed ? `<div class="auth-who mt20"><span class="auth-ic auth-${c.provider}">${SJ.providerLogo(c.provider)}</span><span class="grow"><b>Вход через ${SJ.providerName(c.provider)}</b><span class="small muted" translate="no">${E(c.email || c.authName || '')}</span></span><button class="link small" data-act="switch">Сменить</button></div>` : ''}
         <div class="consents mt20">
           ${box('c-docs', `Я прочитал(а) и принимаю документы: ${doc('legal/terms', 'Правила')} и ${doc('legal/privacy', 'Политика конфиденциальности')}`, true, had)}
-          ${box('c-pd', `Согласен(на) на обработку персональных данных — имя, год рождения, email аккаунта, язык и страна — для работы сервиса и связи со мной (${doc('legal/consent', 'текст согласия')})`, true, had)}
+          ${box('c-pd', `Согласен(на) на обработку персональных данных — имя, год рождения, email аккаунта, язык и страна — и на хранение моих записей в моём Google Диске, в том числе за пределами Казахстана (${doc('legal/consent', 'текст согласия')})`, true, had)}
           ${minor ? box('c-parent', 'Мой родитель или законный представитель прочитал документы и даёт согласие (или я сам(а) — законный представитель)', true, had && cs.parent) : ''}
           ${box('c-news', 'Хочу получать новости и полезные материалы Sen Jurek (по желанию)', false, had && cs.news)}
         </div>
-        <div class="bottom-cta">${signed ? `<button class="btn btn-dark" data-act="save">${later ? 'Сохранить' : 'Сохранить и начать'}</button>` : SJ.authButtons('auth')}
-          ${later ? '' : '<button class="link small skip-link" data-act="skip">Продолжить без сохранения</button>'}</div></div>`;
+        <div class="bottom-cta">${signed ? `<button class="btn btn-dark" data-act="save">${later ? 'Сохранить' : 'Сохранить и начать'}</button>` : SJ.authButtons('auth')}</div></div>`;
     },
     mount(el) {
-      SJ.authPrepare().then(() => { const n = el.querySelector('[data-sync-note]'); if (n) n.textContent = SJ.t ? SJ.t(syncNoteText()) : syncNoteText(); });
+      if (!(SJ.state.onboarded && !SJ.signedIn())) SJ.authPrepare().then(() => { const n = el.querySelector('[data-sync-note]'); if (n) n.textContent = SJ.t ? SJ.t(syncNoteText()) : syncNoteText(); });
       el.addEventListener('change', (e) => { const l = e.target.closest('.consent'); if (l && e.target.checked) l.classList.remove('need'); });
     },
     actions: {
@@ -396,7 +391,8 @@
       auth: async (t) => {
         if (!consentsOk()) return;
         const news = !!SJ.current.el.querySelector('#c-news').checked;
-        const who = await SJ.authWith(t.dataset.p, t, { ctx: 'auth', news, later: !!SJ.state.onboarded });
+        const gate = SJ.state.onboarded && !SJ.signedIn();
+        const who = await SJ.authWith(t.dataset.p, t, { ctx: 'auth', news, later: !!SJ.state.onboarded, gate });
         if (!who) return;
         SJ.applyIdentity(who);
         if (!SJ.state.profile.name && who.name) SJ.state.profile.name = who.name;
@@ -404,10 +400,6 @@
       },
       save: () => { if (consentsOk()) saveProfile(); },
       switch: () => SJ.signOutFlow(),
-      skip: async () => {
-        const ok = await SJ.confirm({ title: 'Продолжить без сохранения?', text: 'Всё будет работать, но записи останутся только на этом устройстве, и открыть их на другом устройстве не получится. Войти можно позже в настройках.', ok: 'Продолжить', cancel: 'Назад' });
-        if (ok) finishOnboarding();
-      },
     },
   });
   /* обязательные согласия отмечены? Если нет — подсветить их */
@@ -433,11 +425,12 @@
     const st = SJ.state;
     SJ.saveConsents({ news: SJ.current.el.querySelector('#c-news').checked });
     if (SJ.syncOn && SJ.syncOn()) SJ.sync.run();
-    if (st.onboarded) { SJ.toast('Профиль сохранён'); SJ.back('account'); } else finishOnboarding();
+    if (st.onboarded && SJ.needAccount()) SJ.reset(SJ.signedIn() ? 'connect' : 'ob-account'); // вошли без доступа к Google Диску
+    else if (st.onboarded) { SJ.toast('Профиль сохранён'); SJ.back('account'); } else finishOnboarding();
   }
   function syncNoteText() {
     return SJ.syncAvailable && SJ.syncAvailable()
-      ? 'Войди через Google — записи, заметки с аудио, тесты и колесо баланса сохранятся в скрытой папке Sen Jurek в твоём Google Диске и появятся на других устройствах после входа. Мы эти записи не видим.'
+      ? `Войди через Google — записи, заметки с аудио, тесты и колесо баланса сохранятся в скрытой папке ${APP} в твоём Google Диске и появятся на других устройствах после входа. Мы эти записи не видим.`
       : 'Войди через удобный сервис — так сохранятся имя, год рождения и настройки, и ты сможешь войти с другого устройства. Дневник, заметки и ответы на тесты остаются только на этом устройстве.';
   }
 

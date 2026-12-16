@@ -311,32 +311,28 @@
     forget() { clearTimeout(soonT); localStorage.removeItem(BASE_KEY); status.state = 'idle'; status.at = 0; },
   };
 
-  /* ---------- предложить включить синхронизацию ----------
-     Устройство, где вошли через Google до появления синхронизации (или не дали доступ к Диску),
-     само о ней не узнает — поэтому раз в день (без входа — раз в две недели) показываем короткое окно. */
-  const NUDGE = 'senjurek.syncNudge', MAIN = ['plan', 'explore', 'timeline', 'insights'];
-  SJ.syncNudge = async (tries = 0) => {
-    if (!httpOk() || SJ.syncOn() || !SJ.state.onboarded) return;
-    const c = SJ.state.client || {}, signed = SJ.signedIn();
-    if (signed && c.provider !== 'google') return;
-    let last = 0; try { last = +localStorage.getItem(NUDGE) || 0; } catch (e) {}
-    if (Date.now() - last < (signed ? 1 : 14) * 864e5) return;
-    if (!signed && Date.now() - (+SJ.state.createdAt || 0) < 3 * 864e5) return; // только что выбрал(а) «без сохранения» — не торопить
-    const cfg = SJ.authPrepare ? await SJ.authPrepare().catch(() => null) : null;
-    if (!cfg || !cfg.googleSync || SJ.syncOn()) return;
-    if (SJ._unlocked === false || !MAIN.includes(SJ.parse().name) || document.querySelector('#app .overlay, #app .coach')) {
-      if (tries < 10) setTimeout(() => SJ.syncNudge(tries + 1), 6000);
-      return;
-    }
-    try { localStorage.setItem(NUDGE, String(Date.now())); } catch (e) {}
-    const denied = signed && c.drive && !c.drive.ok;
-    SJ.sheet(`<div class="auth-done"><span class="auth-ic sync-ic">${SJ.icon('cloud')}</span>
-        <h3 class="h3 mt12">${signed ? 'Включи синхронизацию' : 'Записи на всех устройствах'}</h3>
-        <p class="muted small mt12">${signed ? 'Сейчас твои записи есть только на этом устройстве. ' : ''}Дневник, заметки с аудио, тесты, колесо баланса и выполненные задания сохранятся в твоём Google Диске и появятся на телефоне, планшете и компьютере, где ты войдёшь в этот аккаунт.</p>
-        ${denied ? '<p class="muted small mt8">На странице Google оставь отмеченным доступ к Google Диску.</p>' : ''}</div>
-        <div class="col mt20"><button class="btn btn-dark md" data-act="on">${signed ? 'Включить синхронизацию' : 'Войти через Google'}</button><button class="btn btn-ghost" data-act="close">Позже</button></div>`,
-    { on: (b, e, close) => { if (signed) SJ.authWith('google', b, { ctx: 'reconnect' }); else { close(); SJ.go('ob-account'); } } });
-  };
+  /* ---------- нет доступа к Google Диску ----------
+     Записи Sen хранятся только в Google Диске пользователя, поэтому без этого доступа приложение не открывается.
+     Сюда попадают, если на странице Google сняли галочку доступа к Диску или Google его отозвал. */
+  SJ.route('connect', {
+    cls: 'flush',
+    render: () => {
+      const c = SJ.state.client || {}, APP = window.SJ_CONFIG.appName;
+      return `<div class="glow soft"></div><div class="flex-screen" style="padding:0 22px">${SJ.topbar({ back: false, right: SJ.langPill() })}
+        <div class="auth-done mt16"><span class="auth-ic sync-ic">${SJ.icon('cloud')}</span>
+        <h1 class="h1 mt16">Разреши доступ к Google Диску</h1>
+        <p class="lead mt12">${SJ.esc(APP)} хранит записи только в твоём Google Диске — в скрытой папке приложения. Без этого доступа сохранять их негде.</p>
+        <p class="small muted mt12">На странице Google оставь отмеченным пункт о доступе к Google Диску. Приложение видит только свою папку — другие твои файлы ему недоступны.</p>
+        <p class="small muted mt12" data-off hidden>Сервис входа сейчас недоступен. Проверь интернет и попробуй ещё раз чуть позже.</p></div>
+        ${SJ.signedIn() ? `<div class="auth-who mt20"><span class="auth-ic auth-google">${SJ.providerLogo('google')}</span><span class="grow"><b>Google</b><span class="small muted" translate="no">${SJ.esc(c.email || c.authName || '')}</span></span></div>` : ''}
+        <div class="bottom-cta"><button class="btn btn-dark" data-act="allow">Разрешить доступ</button><button class="btn btn-ghost mt8" data-act="out">Выйти из аккаунта</button></div></div>`;
+    },
+    mount(el) { SJ.authPrepare && SJ.authPrepare().then(() => { if (!SJ.syncAvailable()) { const o = el.querySelector('[data-off]'); if (o) o.hidden = false; } }).catch(() => {}); },
+    actions: {
+      allow: (b) => SJ.authWith('google', b, { ctx: 'reconnect' }),
+      out: () => SJ.signOutFlow(),
+    },
+  });
 
   /* ---------- выход из аккаунта ---------- */
   SJ.signOut = async (wipe) => {
@@ -354,25 +350,17 @@
     }
     SJ.toast('Ты вышел(ла) из аккаунта');
   };
+  /* выход: рабочая копия записей убирается с устройства, записи остаются в Google Диске и вернутся после входа */
   SJ.signOutFlow = async () => {
     const sync = SJ.syncOn();
-    const pick = await new Promise((res) => {
-      let done = false;
-      const fin = (v) => (t, e, close) => { done = true; close(); res(v); };
-      SJ.dialog(`<h3 class="h3">Выйти из аккаунта?</h3>
-        <p class="muted mt8">${sync ? 'Записи сохранены в твоём Google Диске и вернутся, когда ты снова войдёшь — на этом или другом устройстве.' : 'Записи на этом устройстве останутся. Войти снова можно в любой момент.'}</p>
-        <div class="col mt20">${sync ? '<button class="btn btn-dark md" data-act="wipe">Выйти и очистить устройство</button><button class="btn btn-ghost" data-act="keep">Выйти, записи оставить здесь</button>' : '<button class="btn btn-dark md" data-act="keep">Выйти из аккаунта</button>'}
-        <button class="btn btn-ghost" data-act="no">Отмена</button></div>`,
-      { wipe: fin('wipe'), keep: fin('keep'), no: fin('') }, { onClose: () => { if (!done) res(''); } });
-    });
-    if (!pick) return;
-    if (pick === 'wipe') {
+    if (!(await SJ.confirm({ title: 'Выйти из аккаунта?', text: sync ? 'Записи сохранены в твоём Google Диске и вернутся, когда ты снова войдёшь — на этом или другом устройстве. С этого устройства они будут убраны.' : 'Записи с этого устройства будут убраны. Войти снова можно в любой момент.', ok: 'Выйти', cancel: 'Отмена' }))) return;
+    if (sync) {
       SJ.busy(true, 'Сохраняем последние изменения…');
       const r = await SJ.sync.run();
       SJ.busy(false);
-      if (r && r.error && !(await SJ.confirm({ title: 'Не всё сохранено в Google Диске', text: 'Последние изменения не удалось отправить. Если выйти сейчас и убрать записи, эти изменения пропадут.', ok: 'Всё равно выйти', cancel: 'Отмена' }))) return;
+      if (r && r.error && !(await SJ.confirm({ title: 'Не всё сохранено в Google Диске', text: 'Последние изменения не удалось отправить. Если выйти сейчас, эти изменения пропадут.', ok: 'Всё равно выйти', cancel: 'Отмена' }))) return;
     }
-    await SJ.signOut(pick === 'wipe');
+    await SJ.signOut(true);
   };
 
   /* ---------- когда синхронизировать ----------

@@ -1,6 +1,6 @@
 {
-  "name": "Sen Jurek — забота о себе",
-  "short_name": "Sen Jurek",
+  "name": "Sen — забота о себе (Sen Jurek)",
+  "short_name": "Sen",
   "description": "Трекер настроения, умный дневник, дыхание, медитации и поддержка в трудную минуту.",
   "lang": "ru",
   "start_url": "./index.html#/splash",

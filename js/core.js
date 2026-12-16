@@ -516,7 +516,7 @@
     try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sj:' + s)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
     catch (e) { return 'h' + SJ.hash('sj:' + s); }
   };
-  SJ.share = async (text, title = 'Sen Jurek') => {
+  SJ.share = async (text, title = 'Sen') => {
     if (SJ.t) { text = SJ.t(text); title = SJ.t(title); }
     try { if (navigator.share) { await navigator.share({ title, text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(text); SJ.toast('Текст скопирован — можно вставить в сообщение'); } catch (e) { SJ.toast('Поделиться не получилось'); }
@@ -534,7 +534,7 @@
   };
   SJ.importAll = async (file) => {
     const data = JSON.parse(await file.text());
-    if (!data || data.app !== 'sen-jurek' || !data.state) throw new Error('Это не файл резервной копии Sen Jurek');
+    if (!data || data.app !== 'sen-jurek' || !data.state) throw new Error('Это не файл резервной копии Sen');
     await SJ.media.clear();
     localStorage.removeItem('senjurek.syncbase'); // после восстановления из файла — объединить с Google Диском, ничего не удаляя
     for (const m of data.media || []) { const b = await (await fetch(m.data)).blob(); await SJ.media.put(b, m.id); }

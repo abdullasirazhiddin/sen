@@ -753,7 +753,7 @@
       : !r.practiceSec ? 'Добавь короткую медитацию перед сном — 5 минут тишины отлично помогают восстановиться.'
       : pick(['Продолжай в том же ритме. А ещё попробуй сделать одну маленькую приятную вещь только для себя.', 'Сохрани этот ритм и обрати внимание, что сегодня помогло больше всего — завтра можно начать именно с этого.']);
     parts.push({ title: 'На завтра', html: `<p>${E(tip)}</p>` });
-    parts.push({ cls: 'sign', html: `<p>Я рядом, если захочешь поговорить 💚</p><div class="row mt8" style="gap:8px">${A.logo(22)}<b>${E(BOT)}</b></div>` });
+    parts.push({ cls: 'sign', html: `<p>Береги себя 💚</p><div class="row mt8" style="gap:8px">${A.logo(22)}<b translate="no">${E(APP)}</b></div>` });
     return parts;
   }
   SJ.route('day-insight', {
@@ -762,10 +762,10 @@
       const key = a[0] || SJ.today(), r = SJ.dayReport(key), parts = reportParts(r);
       const dt = SJ.keyToDate(key).getTime();
       return `${SJ.topbar({ title: '' })}
-        <div class="ins-head"><span class="ins-av">${A.logo(30)}</span><div><div class="xs faint bold">${E(BOT)} · ИИ-ассистент</div><h1 class="h1" style="margin-top:2px">Инсайты дня</h1><div class="small muted bold">${SJ.relDay(dt)}${SJ.relDay(dt).length < 8 ? ', ' + SJ.fmtDate(dt) : ''}</div></div></div>
-        <div class="ins-think"><span></span><span></span><span></span><em>${E(BOT)} анализирует твой день…</em></div>
+        <div class="ins-head"><span class="ins-av">${A.logo(30)}</span><div><div class="xs faint bold" translate="no">${E(APP)}</div><h1 class="h1" style="margin-top:2px">Инсайты дня</h1><div class="small muted bold">${SJ.relDay(dt)}${SJ.relDay(dt).length < 8 ? ', ' + SJ.fmtDate(dt) : ''}</div></div></div>
+        <div class="ins-think"><span></span><span></span><span></span><em>Собираю итоги дня…</em></div>
         <div class="ins-body">${parts.map((p, i) => `<section class="ins-part ${p.cls || ''}" style="animation-delay:${(i * 0.32).toFixed(2)}s">${p.title ? `<h3>${p.title}</h3>` : ''}${p.html}</section>`).join('')}
-          <div class="row mt20" style="gap:10px"><button class="btn btn-light" data-go="chat">${I('message-circle', 'sm')} Поговорить</button><button class="btn btn-dark" data-act="done">Готово</button></div></div>`;
+          <div class="row mt20" style="gap:10px"><button class="btn btn-light" data-go="chat">${I('message-circle', 'sm')} Поговори с ${E(BOT)}</button><button class="btn btn-dark" data-act="done">Готово</button></div></div>`;
     },
     mount(el, a) {
       const key = a[0] || SJ.today(); SJ._insSeen = SJ._insSeen || {};

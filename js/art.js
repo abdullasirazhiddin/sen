@@ -14,7 +14,8 @@
     const heart = o.heart || '#B0D382', leaf = o.leaf || '#1F1F1F';
     return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true"><path d="${HEART}" fill="${heart}"/><path d="M24 12.2c.2-3.4 2-6 5.6-7.2.4 3.6-1.6 6.4-5.6 7.2z" fill="${leaf}"/><circle cx="18.5" cy="20" r="2.6" fill="${leaf}" opacity=".9"/></svg>`;
   };
-  A.wordmark = (size = 30) => `<span class="row" style="gap:8px">${A.logo(size)}<span class="logo-word" style="font-size:${size * 0.72}px">sen jurek</span></span>`;
+  /* название сервиса — Sen; бренд Sen Jurek подписан мелко рядом (by) */
+  A.wordmark = (size = 30, by = false) => `<span class="row" style="gap:8px">${A.logo(size)}<span class="logo-word" style="font-size:${size * 0.72}px" translate="no">sen</span>${by ? `<span class="logo-by xs faint bold" translate="no">by Sen Jurek</span>` : ''}</span>`;
   A.ICONS = {
     original: { name: 'Оригинальная', bg: '#1F1F1F', heart: '#B0D382', leaf: '#F5F4F0' },
     light: { name: 'Светлая', bg: '#FFFFFF', heart: '#B0D382', leaf: '#1F1F1F' },
