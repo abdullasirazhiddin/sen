@@ -46,13 +46,14 @@
     while (msgs.length && msgs[0].role !== 'user') msgs.shift(); // разговор для модели начинается с пользователя
     const context = { name: SJ.state.profile.name ? SJ.firstName() : '', lang: SJ.lang(), helplines: helplines().map((x) => `${SJ.t(x.title)}: ${x.phone}`) };
     const ctl = new AbortController();
-    let timer = setTimeout(() => ctl.abort(), AI.timeoutMs || 40000); // ждём первые слова
+    // сервер сам перебирает модели, если одна перегружена (до ~50 с), — ждём первые слова чуть дольше
+    let timer = setTimeout(() => ctl.abort(), Math.max(AI.timeoutMs || 0, 58000));
     let full = '';
     try {
       const r = await fetch(AI.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: msgs, context }), signal: ctl.signal });
-      if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || 'HTTP ' + r.status); }
+      if (!r.ok) { const d = await r.json().catch(() => ({})); throw Object.assign(new Error(d.error || 'HTTP ' + r.status), { kind: 'busy' }); }
       if ((r.headers.get('content-type') || '').includes('json')) { // старый сервер отвечает целиком
-        const d = await r.json(); if (!d.text) throw new Error(d.error || 'пустой ответ');
+        const d = await r.json(); if (!d.text) throw Object.assign(new Error(d.error || 'пустой ответ'), { kind: 'busy' });
         full = d.text; onChunk(full); return full;
       }
       const reader = r.body.getReader(), dec = new TextDecoder();
@@ -63,9 +64,12 @@
         if (t) { full += t; onChunk(t); clearTimeout(timer); timer = setTimeout(() => ctl.abort(), 30000); }
       }
     } catch (e) {
-      if (!full) throw e; // оборвалось на середине — оставляем то, что успело прийти
+      if (!full) { // оборвалось на середине — оставляем то, что успело прийти
+        if (!e.kind) e.kind = ctl.signal.aborted ? 'slow' : navigator.onLine === false ? 'net' : 'busy';
+        throw e;
+      }
     } finally { clearTimeout(timer); }
-    if (!full.trim()) throw new Error('пустой ответ');
+    if (!full.trim()) throw Object.assign(new Error('пустой ответ'), { kind: 'busy' });
     return full;
   }
 
@@ -86,9 +90,18 @@
      самый свежий разговор (например, начатый на сайте Lupil mind), после ответа — отправляется в Диск. */
   const LT = window.LupilTalks;
   const msgId = (m) => { if (!m.id) m.id = LT.msgKey(m); return m.id; };
-  let talkP = null, keepNew = false; // keepNew — человек сам начал новый разговор: не подменять его свежим
+  let talkP = null, keepNew = false, adopt = null; // keepNew — человек сам начал новый разговор: не подменять его свежим
+  const answering = () => !!(SJ.current && SJ.current.el && SJ.current.el._busy);
+  /* разговор из файла записей прежних версий (sync.js) — отправить в общий файл разговоров */
+  SJ.talkAdopt = (id, msgs) => {
+    const list = (msgs || []).filter((m) => m && (m.role === 'me' || m.role === 'bot') && m.text);
+    if (!LT || !list.length) return;
+    adopt = { id: id || 'c' + (+list[0].ts || Date.now()).toString(36), created: list[0].ts, updated: list[list.length - 1].ts, src: 'sen', msgs: list.map((m) => Object.assign({}, m, { id: m.id || LT.msgKey(m) })) };
+    setTimeout(() => SJ.talkSync(), 0);
+  };
   SJ.talkSync = (opts = {}) => {
     if (!LT || !SJ.drive || !SJ.syncOn || !SJ.syncOn() || !/^https?:$/.test(location.protocol)) return Promise.resolve(false);
+    if (answering()) return Promise.resolve(false); // идёт ответ — разговор не трогаем, обменяемся сразу после него
     if (talkP) return talkP;
     talkP = (async () => {
       const st = SJ.state;
@@ -96,7 +109,10 @@
       st.chat.forEach(msgId);
       const mine = st.chatId && st.chat.length ? [{ id: st.chatId, created: st.chat[0].ts, updated: st.chat[st.chat.length - 1].ts, src: 'sen', msgs: st.chat }] : [];
       const gone = (st.chatGone || []).map((g) => ({ id: g.id, deleted: g.at, msgs: [] }));
-      const all = await LT.sync(SJ.drive, [...mine, ...gone]);
+      const extra = adopt ? [adopt] : [];
+      const all = await LT.sync(SJ.drive, [...mine, ...extra, ...gone]);
+      if (extra.length && adopt === extra[0]) adopt = null;
+      if (answering()) return false; // пока шёл обмен, человек отправил сообщение — покажем свежее в следующий раз
       const cur = all.find((c) => c.id === st.chatId && !c.deleted), fresh = LT.latest(all);
       let show = cur;
       if (opts.open && fresh && (!cur || fresh.updated > cur.updated)) show = fresh; // на сайте разговор свежее — продолжаем его
@@ -105,7 +121,7 @@
       else if (st.chatId && !cur) { st.chatId = ''; st.chat = []; } // разговор удалили на сайте
       if (gone.length) st.chatGone = [];
       const changed = before !== JSON.stringify([st.chatId, st.chat.map((m) => m.id)]);
-      if (changed || gone.length) SJ.save(true);
+      if (changed || gone.length) SJ.save(true, true); // разговоры не в файле записей — общий обмен тут не нужен
       return changed;
     })().catch((e) => { console.warn('[Lupil mind] разговоры:', e.message); return false; }).finally(() => { talkP = null; });
     return talkP;
@@ -247,11 +263,17 @@
     log.insertAdjacentHTML('beforeend', `<div class="typing" id="typing" role="status"><span class="dots"><i></i><i></i><i></i></span><span class="lbl" translate="no">${E(BOT)}</span></div>`);
     log.scrollTop = log.scrollHeight;
     const ty = typer(log);
-    let res = null;
-    try { res = await SJ.bot.reply(text, st.chat, (chunk) => ty.push(chunk)); } catch (e) { console.warn('[Lupil mind]', e.message); }
+    // ответа долго нет (ИИ перегружен и сервер пробует другую модель) — честно говорим, что ждём
+    const slowT = setTimeout(() => { const w = log.querySelector('#typing'); if (w && !w.querySelector('.slow')) w.insertAdjacentHTML('beforeend', `<span class="slow">${E(SJ.t('думает дольше обычного…'))}</span>`); }, 9000);
+    let res = null, err = null;
+    try { res = await SJ.bot.reply(text, st.chat, (chunk) => { clearTimeout(slowT); ty.push(chunk); }); } catch (e) { err = e; console.warn('[Lupil mind]', e.message); }
+    clearTimeout(slowT);
     if (!res) {
       ty.drop();
-      log.insertAdjacentHTML('beforeend', `<div class="chat-err" role="alert">${I('cloud-off', 'sm')}<span class="grow small">${E(BOT)} не смог ответить. Проверь интернет и попробуй ещё раз.</span><button class="link bold small" data-act="retry">Повторить</button></div>`);
+      const why = err && err.kind === 'net' ? 'Нет связи с интернетом. Проверь подключение и попробуй ещё раз.'
+        : err && err.kind === 'slow' ? `${BOT} отвечал слишком долго. Попробуй ещё раз.`
+          : `${BOT} сейчас перегружен. Слишком много запросов — попробуй ещё раз через минуту.`;
+      log.insertAdjacentHTML('beforeend', `<div class="chat-err" role="alert">${I('cloud-off', 'sm')}<span class="grow small">${E(why)}</span><button class="link bold small" data-act="retry">Повторить</button></div>`);
       log.scrollTop = log.scrollHeight; el._busy = false;
       return;
     }

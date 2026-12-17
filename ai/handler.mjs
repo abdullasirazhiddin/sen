@@ -15,7 +15,11 @@ const DEFAULT_MODELS = 'gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.8-flash'
 const LIMITS = { body: 64 * 1024, messages: 20, chars: 2000 };
 
 const hits = new Map();
-let workingModel = null;
+// Какая модель отвечала последней и какие сейчас перегружены (память одного экземпляра функции).
+let workingModel = null, workingAt = 0;
+const coolUntil = new Map(), goneUntil = new Map();
+// Сколько ждать первых слов от одной модели и всего (функция на Vercel живёт не дольше 60 секунд).
+const STEP_MS = 10000, BUDGET_MS = 50000;
 
 const jsonRes = (status, obj, extra = {}) => new Response(JSON.stringify(obj), {
   status,
@@ -81,38 +85,89 @@ async function geminiError(r) {
   return { status: r.status, message };
 }
 
-/* Открывает потоковый ответ Gemini. Если модель недоступна для ключа — пробует следующую. */
-async function openStream(env, payload) {
-  const models = workingModel ? [workingModel] : String(env.GEMINI_MODELS || DEFAULT_MODELS).split(',').map((m) => m.trim()).filter(Boolean);
+/* Модели по порядку: та, что недавно отвечала, затем остальные; перегруженные — в конце, пропавшие — никогда. */
+function modelOrder(env, now = Date.now()) {
+  const all = String(env.GEMINI_MODELS || DEFAULT_MODELS).split(',').map((m) => m.trim()).filter(Boolean);
+  const alive = all.filter((m) => !(goneUntil.get(m) > now));
+  const ready = alive.filter((m) => !(coolUntil.get(m) > now)), cooling = alive.filter((m) => coolUntil.get(m) > now);
+  const order = [...ready, ...cooling];
+  if (workingModel && ready.includes(workingModel) && now - workingAt < 15 * 60e3) return [workingModel, ...order.filter((m) => m !== workingModel)];
+  return order;
+}
+
+/* Одна модель: ждём первых слов не дольше wait мс. Возвращает { resp, reader, first } или бросает ошибку. */
+async function tryModel(env, model, payload, wait) {
   const base = String(env.GEMINI_API_BASE || API_BASE).replace(/\/$/, '');
-  let last = { status: 502, message: 'Нет доступной модели' };
-  for (const model of models) {
-    const chain = thinkingChain(model, env);
-    for (let k = 0; k < chain.length; k++) {
-      const thinking = chain[k];
-      const body = thinking ? { ...payload, generationConfig: { ...payload.generationConfig, thinkingConfig: thinking } } : payload;
+  const deadline = Date.now() + wait, chain = thinkingChain(model, env);
+  let last = { status: 0, message: 'timeout', busy: true };
+  for (let k = 0; k < chain.length; k++) {
+    const left = deadline - Date.now();
+    if (left < 200) break;
+    const thinking = chain[k];
+    const body = thinking ? { ...payload, generationConfig: { ...payload.generationConfig, thinkingConfig: thinking } } : payload;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), left);
+    try {
       const r = await fetch(`${base}/models/${model}:streamGenerateContent?alt=sse`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
         body: JSON.stringify(body),
+        signal: ctl.signal,
       });
-      if (r.ok) { workingModel = model; return r; }
-      last = await geminiError(r);
-      // модель не поддерживает этот уровень размышлений — пробуем следующий вариант
-      if (thinking && k < chain.length - 1 && r.status === 400 && /think/i.test(last.message)) continue;
-      break;
+      if (!r.ok) {
+        clearTimeout(timer);
+        last = await geminiError(r);
+        // модель не поддерживает этот уровень размышлений — пробуем следующий вариант
+        if (thinking && k < chain.length - 1 && r.status === 400 && /think/i.test(last.message)) continue;
+        throw last;
+      }
+      // заголовки пришли — ждём первую порцию ответа в пределах того же срока
+      const reader = r.body.getReader();
+      const first = await reader.read();
+      clearTimeout(timer);
+      return { reader, first };
+    } catch (e) {
+      clearTimeout(timer);
+      if (e && typeof e.status === 'number' && e.status > 0) throw e;
+      throw { status: 0, message: ctl.signal.aborted ? 'timeout' : String((e && e.message) || e), busy: true };
     }
-    const modelMissing = last.status === 404 || (last.status === 400 && /model/i.test(last.message));
-    if (!modelMissing) break;
   }
   throw last;
 }
 
-/* Превращает поток событий Gemini (SSE) в простой текст по частям. */
-function textStream(resp) {
-  const reader = resp.body.getReader();
+/* Открывает потоковый ответ Gemini. Модель перегружена, молчит или упёрлась в лимит — сразу пробуем следующую,
+   а если не ответила ни одна — ещё раз самую подходящую, пока не выйдет общее время. */
+async function openStream(env, payload) {
+  const t0 = Date.now(), STEP = Number(env.GEMINI_STEP_MS) || STEP_MS, BUDGET = Number(env.GEMINI_BUDGET_MS) || BUDGET_MS;
+  let order = modelOrder(env), last = { status: 502, message: 'Нет доступной модели' };
+  for (let round = 0; round < 2 && order.length; round++) {
+    for (const model of order) {
+      const left = BUDGET - (Date.now() - t0);
+      if (left < Math.min(3000, STEP / 2)) break;
+      try {
+        const res = await tryModel(env, model, payload, round === 0 ? Math.min(STEP, left) : left);
+        workingModel = model; workingAt = Date.now(); coolUntil.delete(model);
+        return res;
+      } catch (e) {
+        last = e;
+        if (e.status === 401 || e.status === 403) throw e; // ключ не принят — другие модели не помогут
+        const missing = e.status === 404 || (e.status === 400 && /model/i.test(e.message || ''));
+        if (missing) { goneUntil.set(model, Date.now() + 3600e3); continue; }
+        if (e.status === 400) throw e; // ошибка в самом запросе
+        coolUntil.set(model, Date.now() + 2 * 60e3); // 503 «высокий спрос», 429, 5xx, молчание
+        if (workingModel === model) workingModel = null;
+        console.warn('Gemini:', model, e.status || '', e.message);
+      }
+    }
+    order = order.filter((m) => !(goneUntil.get(m) > Date.now())).slice(0, 1);
+  }
+  throw last;
+}
+
+/* Превращает поток событий Gemini (SSE) в простой текст по частям. first — уже прочитанная первая порция. */
+function textStream({ reader, first }) {
   const dec = new TextDecoder(), enc = new TextEncoder();
-  let buf = '';
+  let buf = '', pending = first;
   const take = (line) => {
     if (!line.startsWith('data:')) return '';
     try {
@@ -123,7 +178,8 @@ function textStream(resp) {
   return new ReadableStream({
     async pull(ctrl) {
       for (;;) {
-        const { done, value } = await reader.read();
+        const { done, value } = pending || (await reader.read());
+        pending = null;
         if (done) {
           const rest = take(buf.trim());
           if (rest) ctrl.enqueue(enc.encode(rest));
@@ -150,7 +206,7 @@ export async function handleChat(request, env = {}, ip = '') {
   const H = site ? corsHeaders(site) : {};
   const json = (status, obj) => jsonRes(status, obj, H);
   if (request.method === 'OPTIONS') return site ? new Response(null, { status: 204, headers: H }) : json(403, { error: 'Этот сайт не может обращаться к ассистенту' });
-  if (request.method === 'GET') return json(200, { ok: true, key: !!env.GEMINI_API_KEY, model: workingModel });
+  if (request.method === 'GET') { const now = Date.now(); return json(200, { ok: true, key: !!env.GEMINI_API_KEY, model: workingModel, busy: [...coolUntil].filter(([, t]) => t > now).map(([m]) => m) }); }
   if (request.method !== 'POST') return json(405, { error: 'Метод не поддерживается' });
   if (!own && !site) return json(403, { error: 'Этот сайт не может обращаться к ассистенту' });
 
@@ -177,9 +233,10 @@ export async function handleChat(request, env = {}, ip = '') {
     });
   } catch (e) {
     console.error('Gemini:', e.status, e.message);
-    const msg = e.status === 401 || e.status === 403 ? 'Gemini не принял ключ. Проверь GEMINI_API_KEY в настройках хостинга'
-      : e.status === 429 ? 'Достигнут лимит запросов Gemini. Попробуй позже.'
-      : e.status ? 'Ассистент временно недоступен' : 'Нет связи с Gemini';
-    return json(502, { error: msg });
+    // code — по нему приложение показывает понятное сообщение (а не «проверь интернет»)
+    const [code, msg] = e.status === 401 || e.status === 403 ? ['key', 'Gemini не принял ключ. Проверь GEMINI_API_KEY в настройках хостинга']
+      : e.status === 429 ? ['limit', 'Достигнут лимит запросов Gemini. Попробуй позже.']
+      : ['busy', 'Сейчас у ИИ очень много запросов. Попробуй ещё раз через минуту.'];
+    return json(e.status === 401 || e.status === 403 ? 502 : 503, { error: msg, code });
   }
 }

@@ -230,7 +230,7 @@ export async function handleAuth(request, rawEnv = {}, ip = '') {
     let rt;
     try { rt = await openRt(env, String(d.id), d.rt); } catch (e) { return reply(401, { error: 'Войди снова', code: 'revoked' }); }
     const { ok, t } = await tokenCall(env, { refresh_token: rt, grant_type: 'refresh_token' }).catch(() => ({ ok: false, t: {} }));
-    if (!ok) return t.error === 'invalid_grant' ? json(401, { error: 'Доступ к Google Диску отозван — войди снова', code: 'revoked' }) : json(502, { error: 'Google недоступен. Попробуй позже.', code: 'temp' });
+    if (!ok) return t.error === 'invalid_grant' ? reply(401, { error: 'Доступ к Google Диску отозван — войди снова', code: 'revoked' }) : reply(502, { error: 'Google недоступен. Попробуй позже.', code: 'temp' });
     return reply(200, { ok: true, at: t.access_token, exp: Date.now() + (+t.expires_in || 3600) * 1000 });
   }
 

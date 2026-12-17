@@ -22,6 +22,10 @@
   const API = 'https://www.googleapis.com/drive/v3', UP = 'https://www.googleapis.com/upload/drive/v3';
   const STATE_FILE = 'sen-jurek-state.json', MEDIA = 'm-', BASE_KEY = 'senjurek.syncbase';
   const LOCAL_SETTINGS = ['pinEnabled', 'pinHash', 'notif', 'countrySource']; // у каждого устройства свои
+  // Разговоры Lupil mind синхронизируются отдельно — общим файлом с сайтом Lupil mind (js/talks.js),
+  // а не внутри файла записей: иначе два обмена спорят за один и тот же разговор.
+  const TALK_KEYS = ['chat', 'chatId', 'chatGone'];
+  const noTalk = (o) => { if (isObj(o)) TALK_KEYS.forEach((k) => delete o[k]); return o; };
   const LIST_ROUTES = ['plan', 'explore', 'timeline', 'insights', 'profile', 'account', 'notes', 'journal', 'tests', 'test-history', 'favorites', 'balance', 'mood', 'challenges', 'program'];
 
   const httpOk = () => /^https?:$/.test(location.protocol);
@@ -179,7 +183,7 @@
   /* ---------- что синхронизируется ---------- */
   const pick = (st) => {
     const o = JSON.parse(JSON.stringify(st));
-    delete o.client; delete o.v;
+    delete o.client; delete o.v; noTalk(o);
     if (o.settings) LOCAL_SETTINGS.forEach((k) => delete o.settings[k]);
     const cs = st.client && st.client.consents;
     if (cs && cs.pd) o.account = { consents: cs };
@@ -193,7 +197,7 @@
     const keepSettings = {};
     LOCAL_SETTINGS.forEach((k) => { if (k in st.settings) keepSettings[k] = st.settings[k]; });
     next.settings = Object.assign({}, next.settings, keepSettings);
-    for (const k of Object.keys(next)) if (k !== 'client' && k !== 'v') st[k] = next[k];
+    for (const k of Object.keys(next)) if (k !== 'client' && k !== 'v' && !TALK_KEYS.includes(k)) st[k] = next[k];
     if (acc && acc.consents && st.client && !(st.client.consents && st.client.consents.pd)) st.client.consents = acc.consents;
     SJ.save(true, true);
     if (st.settings.lang && st.settings.lang !== oldLang && SJ.i18n && SJ.i18n.set) { try { await SJ.i18n.set(st.settings.lang, { refresh: false }); } catch (e) {} }
@@ -242,12 +246,15 @@
       const seq = SJ.editSeq, local = pick(SJ.state), wasOnboarded = !!SJ.state.onboarded;
       const files = await list();
       const sf = files.find((f) => f.name === STATE_FILE);
-      const base = loadBase(), b = base && base.account === account ? base.state : undefined;
+      const base = loadBase(), b = base && base.account === account ? noTalk(base.state) : undefined;
       // файл в Диске не менялся с прошлого обмена: его содержимое — это база
       const same = !!(sf && b !== undefined && base.mod && sf.modifiedTime === base.mod);
       if (same && eq(local, b)) { setStatus('ok'); return { changed: false, onboarded: !!b.onboarded }; } // нечего делать
       const remote = same ? { app: 'sen-jurek', state: b } : sf ? (await (await read(sf.id)).json().catch(() => null)) : null;
       const rs = remote && remote.app === 'sen-jurek' && isObj(remote.state) ? remote.state : null;
+      // разговор из прежних версий, сохранённый в файле записей, — переносим в общий файл разговоров
+      if (rs && Array.isArray(rs.chat) && rs.chat.length && SJ.talkAdopt) SJ.talkAdopt(rs.chatId, rs.chat);
+      noTalk(rs);
       // знакомство здесь ещё не пройдено, а в Диске пусто — сохранять пока нечего
       if (!rs && !local.onboarded) { setStatus('ok'); return { changed: false, onboarded: false, empty: true }; }
       const merged = rs ? merge3(b, local, rs, '', b === undefined && prefer(local, rs)) : local;

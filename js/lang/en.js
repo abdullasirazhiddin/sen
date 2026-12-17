@@ -1936,7 +1936,7 @@ window.SJ_DICT.en = {
 "Ты вышел(ла) из аккаунта": "You’ve signed out",
 "Входим через Google…": "Signing in with Google…",
 "Вход не завершён.": "Sign-in wasn’t completed.",
-"Попробуй ещё раз.": "Please try again.",
+"Попробуй ещё раз.": "Try again.",
 "Не удалось войти.": "Couldn’t sign in.",
 "Проверь интернет.": "Check your internet connection.",
 "Попробуй позже.": "Please try later.",
@@ -2076,5 +2076,11 @@ window.SJ_DICT.en = {
 "Удалить этот разговор": "Delete this conversation",
 "Все разговоры в Lupil mind": "All conversations in Lupil mind",
 "Разговор удалён": "Conversation deleted",
-"Разговоры с Lupil mind тоже будут удалены — и здесь, и на его сайте.": "Your conversations with Lupil mind will be deleted too, both here and on its website."
+"Разговоры с Lupil mind тоже будут удалены — и здесь, и на его сайте.": "Your conversations with Lupil mind will be deleted too, both here and on its website.",
+"думает дольше обычного…": "is taking longer than usual…",
+"Нет связи с интернетом.": "No internet connection.",
+"Проверь подключение и попробуй ещё раз.": "Check your connection and try again.",
+"{0} отвечал слишком долго.": "{0} took too long to reply.",
+"{0} сейчас перегружен.": "{0} is overloaded right now.",
+"Слишком много запросов — попробуй ещё раз через минуту.": "Too many requests. Try again in a minute."
 };

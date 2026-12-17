@@ -964,3 +964,5 @@ a.btn{text-decoration:none}
 .chat-ava{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--brand-mist)}
 .gate-logo .lupil-mark,.chat-empty .lupil-mark{margin:0 auto}
 .pill-btn .lupil-mark{margin-right:-4px}
+/* ответ ИИ задерживается — подпись рядом с точками */
+.typing .slow{font-weight:500;color:var(--ink-3)}
