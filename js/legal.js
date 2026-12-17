@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   const SJ = window.SJ;
-  SJ.LEGAL_VERSION = '2026-12-16.2';
+  SJ.LEGAL_VERSION = '2026-12-17.1';
   const DATE = { ru: '16 декабря 2026 г.', kk: '2026 жылғы 16 желтоқсан', en: '16 December 2026' };
 
   const D = {};
@@ -25,7 +25,7 @@
 <h3>1. {BRAND}, {APP} и {AI}</h3>
 <ul><li><b>{BRAND}</b> — бренд, под которым оператор создаёт продукты для заботы о психологическом благополучии.</li>
 <li><b>{APP}</b> — приложение для заботы о себе: трекер настроения, умный дневник и заметки, дыхательные упражнения, медитации и спокойные звуки, тесты для самопроверки, статьи, челленджи и раздел «Первая помощь».</li>
-<li><b>{AI}</b> — ИИ-собеседник {BRAND}, отдельный продукт. В {APP} он подключён как дополнение, а в будущем может работать и самостоятельно. Эти Правила и Политика конфиденциальности действуют для {AI} в обоих случаях.</li></ul>
+<li><b>{AI}</b> — ИИ-собеседник {BRAND}, отдельный продукт. Он работает на своём сайте, а в {APP} подключён как дополнение; вход и история разговоров у них общие. Эти Правила и Политика конфиденциальности действуют для {AI} в обоих случаях.</li></ul>
 <p>Слово «сервис» в этих Правилах означает {APP} и {AI} вместе. Сейчас все функции бесплатны. Если появятся платные возможности, мы заранее опишем их условия отдельно, и ты сам(а) решишь, пользоваться ли ими.</p>
 
 <h3>2. Вход и начало пользования</h3>
@@ -99,9 +99,10 @@
 
 <h3>2. Записи: в твоём Google Диске</h3>
 <p>Записи дневника и заметки, фото и голосовые заметки, отметки настроения, ответы на вопросы при знакомстве и на тесты, их результаты (в том числе колесо баланса), избранное, история чата с {AI}, сведения о согласиях и настройки хранятся в скрытой папке {APP} в твоём Google Диске. На устройстве хранится их рабочая копия — чтобы приложение работало быстро и без интернета. PIN-код (в виде хэша) и напоминания остаются только на устройстве.</p>
+<p>История разговоров с {AI} лежит в той же папке в отдельном файле: её видят и {APP}, и сайт {AI}, если ты входишь в них одним аккаунтом Google. В Google вход и доступ к этой папке подписаны названием бренда — {BRAND}. «Удалить аккаунт» удаляет и историю разговоров.</p>
 <p>Вход через Google с доступом к этой папке обязателен: без него {APP} не может сохранять записи. Приложение получает доступ только к своей скрытой папке — другие твои файлы ему недоступны. Записи передаются напрямую между твоим устройством и Google: сервер {APP} их не получает и не хранит, оператор их не просматривает. Папку не видно в списке файлов, она занимает место из бесплатного объёма твоего аккаунта Google.</p>
 <p>Google LLC хранит папку на своих серверах, в том числе за пределами Республики Казахстан, по своим правилам. Это трансграничная передача персональных данных (статья 16 Закона № 94-V); она осуществляется на основании твоего согласия.</p>
-<p>Удалить записи: «Профиль» → «Аккаунт» → «Удалить аккаунт» — удаляет их из Google Диска и с устройства. «Выйти из аккаунта» убирает рабочую копию с устройства, а записи остаются в Google Диске. Копию можно удалить и в самом Google Диске: «Настройки» → «Управление приложениями» → {APP} → «Удалить скрытые данные приложения».</p>
+<p>Удалить записи: «Профиль» → «Аккаунт» → «Удалить аккаунт» — удаляет их из Google Диска и с устройства. «Выйти из аккаунта» убирает рабочую копию с устройства, а записи остаются в Google Диске. Копию можно удалить и в самом Google Диске: «Настройки» → «Управление приложениями» → {BRAND} → «Удалить скрытые данные приложения».</p>
 
 <h3>3. Какие данные мы обрабатываем</h3>
 <ul><li>имя (как к тебе обращаться);</li>
@@ -128,7 +129,7 @@
 <li>Собственной базы с персональными данными пользователей у оператора сейчас нет. Если она появится, она будет размещена на сервере на территории Республики Казахстан (статья 12 Закона № 94-V), а мы заранее обновим эту Политику.</li></ul>
 
 <h3>7. {AI} и трансграничная передача</h3>
-<ul><li>{AI} — отдельный продукт {BRAND}; в {APP} он подключён как дополнение. Он доступен с 18 лет и открывается только после того, как ты примешь его условия.</li>
+<ul><li>{AI} — отдельный продукт {BRAND}: он работает на своём сайте и как дополнение в {APP}. Он доступен с 18 лет и открывается только после того, как ты примешь его условия.</li>
 <li>Чтобы ответить, приложение передаёт через сервер {APP} текст последних сообщений разговора, имя и язык интерфейса в сервис Google Gemini (Google LLC и её аффилированные лица). Серверы Google находятся за пределами Республики Казахстан, поэтому это трансграничная передача персональных данных (статья 16 Закона № 94-V); она осуществляется на основании твоего согласия.</li>
 <li>Сервер {APP} не сохраняет переписку: история чата хранится в твоём Google Диске и на устройстве.</li>
 <li>Google обрабатывает запросы по своим условиям. При бесплатном использовании Gemini API запросы и ответы могут использоваться Google для улучшения сервисов и просматриваться специалистами Google. Поэтому, пожалуйста, не пиши в чат полное имя, адрес, ИИН, номера документов и карт, пароли и подробные сведения о здоровье — для поддержки они не нужны.</li>
@@ -203,7 +204,7 @@
 <h3>1. {BRAND}, {APP} және {AI}</h3>
 <ul><li><b>{BRAND}</b> — оператор психологиялық әл-ауқатқа қамқорлық жасауға арналған өнімдерді шығаратын бренд.</li>
 <li><b>{APP}</b> — өзіңе қамқорлық жасауға арналған қосымша: көңіл-күй трекері, ақылды күнделік пен жазбалар, тыныс алу жаттығулары, медитациялар мен тыныш дыбыстар, өзін-өзі тексеру тестері, мақалалар, челлендждер және «Алғашқы көмек» бөлімі.</li>
-<li><b>{AI}</b> — {BRAND}-тің ЖИ-сұхбаттасы, жеке өнім. {APP}-те ол қосымша ретінде қосылған, ал болашақта өз бетінше де жұмыс істей алады. Осы Ережелер мен Құпиялылық саясаты {AI}-ге екі жағдайда да қолданылады.</li></ul>
+<li><b>{AI}</b> — {BRAND}-тің ЖИ-сұхбаттасы, жеке өнім. Ол өз сайтында жұмыс істейді, ал {APP}-те қосымша ретінде қосылған; кіру мен сұхбаттар тарихы ортақ. Осы Ережелер мен Құпиялылық саясаты {AI}-ге екі жағдайда да қолданылады.</li></ul>
 <p>Осы Ережелердегі «сервис» сөзі {APP} пен {AI}-ді бірге білдіреді. Қазір барлық мүмкіндіктер тегін. Ақылы мүмкіндіктер пайда болса, олардың шарттарын алдын ала бөлек сипаттаймыз, ал оларды пайдалану-пайдаланбауды өзің шешесің.</p>
 
 <h3>2. Кіру және пайдалануды бастау</h3>
@@ -277,9 +278,10 @@
 
 <h3>2. Жазбалар: Google Дискіңде</h3>
 <p>Күнделік жазбалары мен жазбалар, фотолар мен дауыстық жазбалар, көңіл-күй белгілері, танысу кезіндегі сұрақтарға және тестерге берілген жауаптар, олардың нәтижелері (оның ішінде өмір балансының дөңгелегі), таңдаулылар, {AI}-мен чат тарихы, келісімдер туралы мәліметтер және баптаулар Google Дискіңдегі {APP}-тің жасырын қалтасында сақталады. Құрылғыда қосымша жылдам әрі интернетсіз жұмыс істеуі үшін олардың жұмыс көшірмесі сақталады. PIN-код (хэш түрінде) және еске салғыштар тек құрылғыда қалады.</p>
+<p>{AI}-мен сұхбаттар тарихы сол қалтада бөлек файлда сақталады: бір Google аккаунтымен кірсең, оны {APP} те, {AI} сайты да көреді. Google-да кіру мен осы қалтаға қол жеткізу бренд атауымен — {BRAND} деп көрсетіледі. «Аккаунтты жою» сұхбаттар тарихын да жояды.</p>
 <p>Осы қалтаға қол жеткізу рұқсатымен Google арқылы кіру міндетті: онсыз {APP} жазбаларды сақтай алмайды. Қосымша тек өзінің жасырын қалтасына қол жеткізеді — басқа файлдарың оған қолжетімсіз. Жазбалар құрылғың мен Google арасында тікелей беріледі: {APP} сервері оларды алмайды және сақтамайды, оператор оларды қарамайды. Қалта файлдар тізімінде көрінбейді, ол Google аккаунтыңның тегін көлемінен орын алады.</p>
 <p>Google LLC қалтаны өз серверлерінде, соның ішінде Қазақстан Республикасынан тыс жерлерде, өз ережелері бойынша сақтайды. Бұл — дербес деректерді трансшекаралық беру (№ 94-V Заңның 16-бабы); ол сенің келісімің негізінде жүзеге асырылады.</p>
-<p>Жазбаларды жою: «Профиль» → «Аккаунт» → «Аккаунтты жою» — оларды Google Дискіден де, құрылғыдан да жояды. «Аккаунттан шығу» жұмыс көшірмесін құрылғыдан алып тастайды, ал жазбалар Google Дискіде қалады. Көшірмені Google Дискінің өзінде де жоюға болады: «Баптаулар» → «Қолданбаларды басқару» → {APP} → «Қолданбаның жасырын деректерін жою».</p>
+<p>Жазбаларды жою: «Профиль» → «Аккаунт» → «Аккаунтты жою» — оларды Google Дискіден де, құрылғыдан да жояды. «Аккаунттан шығу» жұмыс көшірмесін құрылғыдан алып тастайды, ал жазбалар Google Дискіде қалады. Көшірмені Google Дискінің өзінде де жоюға болады: «Баптаулар» → «Қолданбаларды басқару» → {BRAND} → «Қолданбаның жасырын деректерін жою».</p>
 
 <h3>3. Біз қандай деректерді өңдейміз</h3>
 <ul><li>атың (саған қалай жүгіну керек);</li>
@@ -306,7 +308,7 @@
 <li>Қазір операторда пайдаланушылардың дербес деректері бар өз базасы жоқ. Ол пайда болса, Қазақстан Республикасының аумағындағы серверде орналастырылады (№ 94-V Заңның 12-бабы), ал біз осы Саясатты алдын ала жаңартамыз.</li></ul>
 
 <h3>7. {AI} және трансшекаралық беру</h3>
-<ul><li>{AI} — {BRAND}-тің жеке өнімі; {APP}-те ол қосымша ретінде қосылған. Ол 18 жастан бастап қолжетімді және оның шарттарын қабылдағаннан кейін ғана ашылады.</li>
+<ul><li>{AI} — {BRAND}-тің жеке өнімі: ол өз сайтында да, {APP}-те қосымша ретінде де жұмыс істейді. Ол 18 жастан бастап қолжетімді және оның шарттарын қабылдағаннан кейін ғана ашылады.</li>
 <li>Жауап беру үшін қосымша {APP} сервері арқылы әңгіменің соңғы хабарламаларының мәтінін, атыңды және интерфейс тілін Google Gemini сервисіне (Google LLC және оның үлестес тұлғалары) жібереді. Google серверлері Қазақстан Республикасынан тыс жерде орналасқан, сондықтан бұл — дербес деректерді трансшекаралық беру (№ 94-V Заңның 16-бабы); ол сенің келісімің негізінде жүзеге асырылады.</li>
 <li>{APP} сервері хат алмасуды сақтамайды: чат тарихы Google Дискіңде және құрылғыңда сақталады.</li>
 <li>Google сұрауларды өз шарттары бойынша өңдейді. Gemini API тегін пайдаланылғанда сұраулар мен жауаптарды Google өз сервистерін жетілдіру үшін пайдалануы және оларды Google мамандары қарап шығуы мүмкін. Сондықтан чатқа толық аты-жөніңді, мекенжайыңды, ЖСН-ді, құжаттар мен карталардың нөмірлерін, құпиясөздерді және денсаулық туралы толық мәліметтерді жазба — қолдау үшін олар қажет емес.</li>
@@ -381,7 +383,7 @@
 <h3>1. {BRAND}, {APP} and {AI}</h3>
 <ul><li><b>{BRAND}</b> is the brand under which the operator creates products for mental well-being.</li>
 <li><b>{APP}</b> is a self-care app: a mood tracker, a smart journal and notes, breathing exercises, meditations and calming sounds, self-check tests, articles, challenges and a First aid section.</li>
-<li><b>{AI}</b> is the {BRAND} AI companion, a separate product. In {APP} it is connected as an add-on, and in the future it may also work on its own. These Terms and the Privacy Policy apply to {AI} in both cases.</li></ul>
+<li><b>{AI}</b> is the {BRAND} AI companion, a separate product. It works on its own website and is connected to {APP} as an add-on; sign-in and conversation history are shared. These Terms and the Privacy Policy apply to {AI} in both cases.</li></ul>
 <p>In these Terms, “the service” means {APP} and {AI} together. All features are currently free. If paid features appear, we will describe their terms separately in advance, and you will decide whether to use them.</p>
 
 <h3>2. Signing in and getting started</h3>
@@ -455,9 +457,10 @@
 
 <h3>2. Entries: in your Google Drive</h3>
 <p>Journal entries and notes, photos and voice notes, mood check-ins, answers to the onboarding questions and tests, their results (including the life balance wheel), favourites, chat history with {AI}, consent records and settings are stored in the hidden {APP} folder in your Google Drive. A working copy is kept on your device so the app works quickly and offline. Your PIN (as a hash) and reminders stay only on the device.</p>
+<p>Your conversations with {AI} are kept in the same folder in a separate file: both {APP} and the {AI} website can see them when you sign in with the same Google account. In Google, the sign-in and access to this folder are shown under the brand name, {BRAND}. Delete account removes the conversation history too.</p>
 <p>Signing in with Google with access to this folder is required: without it {APP} cannot save entries. The app can access only its own hidden folder — your other files are not available to it. Entries travel directly between your device and Google: the {APP} server does not receive or store them, and the operator does not look at them. The folder is not shown in your file list and uses space from your Google account’s free storage.</p>
 <p>Google LLC stores the folder on its servers, including outside the Republic of Kazakhstan, under its own rules. This is a cross-border transfer of personal data (Article 16 of Law No. 94-V), made on the basis of your consent.</p>
-<p>To delete entries: Profile → Account → Delete account removes them from Google Drive and from the device. Sign out removes the working copy from the device, while your entries stay in Google Drive. You can also delete the copy in Google Drive itself: Settings → Manage apps → {APP} → Delete hidden app data.</p>
+<p>To delete entries: Profile → Account → Delete account removes them from Google Drive and from the device. Sign out removes the working copy from the device, while your entries stay in Google Drive. You can also delete the copy in Google Drive itself: Settings → Manage apps → {BRAND} → Delete hidden app data.</p>
 
 <h3>3. What data we process</h3>
 <ul><li>your name (how to address you);</li>
@@ -484,7 +487,7 @@
 <li>The operator does not currently have its own database of users’ personal data. If one appears, it will be hosted on a server in the Republic of Kazakhstan (Article 12 of Law No. 94-V), and we will update this Policy in advance.</li></ul>
 
 <h3>7. {AI} and cross-border transfer</h3>
-<ul><li>{AI} is a separate {BRAND} product; in {APP} it is connected as an add-on. It is available from the age of 18 and opens only after you accept its terms.</li>
+<ul><li>{AI} is a separate {BRAND} product: it works on its own website and as an add-on in {APP}. It is available from the age of 18 and opens only after you accept its terms.</li>
 <li>To reply, the app sends the text of the latest messages in the conversation, your name and the interface language through the {APP} server to the Google Gemini service (Google LLC and its affiliates). Google’s servers are located outside the Republic of Kazakhstan, so this is a cross-border transfer of personal data (Article 16 of Law No. 94-V), made on the basis of your consent.</li>
 <li>The {APP} server does not store the conversation: chat history is kept in your Google Drive and on your device.</li>
 <li>Google processes requests under its own terms. When the Gemini API is used free of charge, requests and replies may be used by Google to improve its services and may be reviewed by Google staff. So please do not write your full name, address, national ID number, document or card numbers, passwords or detailed health information in the chat — they are not needed for support.</li>

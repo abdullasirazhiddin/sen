@@ -65,7 +65,7 @@
     tasks: {},
     streak: { count: 0, best: 0, last: '', days: [] },
     seen: {},
-    chat: [], chatAccepted: false,
+    chat: [], chatAccepted: false, chatId: '', chatGone: [], // chatId — какой общий разговор Lupil mind показан в Sen; chatGone — удалённые здесь разговоры (ещё не отправлены в Диск)
     read: [],
     ratings: {},
   });
@@ -201,7 +201,7 @@
 
   /* ---------------- Цветные иконки инструментов (assets/tools/*.svg) ---------------- */
   // Подключаются через <img>, чтобы id градиентов в разных SVG не конфликтовали.
-  SJ.TOOL_ICONS = ['mood', 'journal', 'notebook', 'tests', 'breathing', 'affirmations', 'quotes', 'challenges', 'meditation', 'sounds', 'community', 'articles', 'firstaid', 'program', 'mind'];
+  SJ.TOOL_ICONS = ['mood', 'journal', 'notebook', 'tests', 'breathing', 'affirmations', 'quotes', 'challenges', 'meditation', 'sounds', 'community', 'articles', 'firstaid', 'program', 'mind', 'lupil'];
   // старые имена Lucide → инструмент (для данных, где иконка задана строкой)
   SJ.TOOL_BY_ICON = { smile: 'mood', 'notebook-pen': 'journal', notebook: 'notebook', 'clipboard-list': 'tests', wind: 'breathing', 'message-circle': 'affirmations', quote: 'quotes', flag: 'challenges', 'flower-2': 'meditation', headphones: 'sounds', users: 'community', newspaper: 'articles', 'life-buoy': 'firstaid', sparkles: 'program' };
   // настроение 0–100 → грустное / нормальное / хорошее (те же границы, что у C.moodWords)
@@ -222,7 +222,7 @@
   };
   SJ.isToolIcon = (key) => SJ.TOOL_ICONS.includes(SJ.TOOL_BY_ICON[key] || key);
   // цвет инструмента по его иконке: 'g' — зелёные, 'o' — оранжевые, '' — не инструмент
-  SJ.GREEN_TOOLS = ['mood', 'journal', 'notebook', 'tests', 'community'];
+  SJ.GREEN_TOOLS = ['mood', 'journal', 'notebook', 'tests', 'community', 'lupil']; // lupil — Lupil mind, в Sen всегда зелёный
   SJ.toolTone = (key) => { const k = SJ.TOOL_BY_ICON[key] || key; return SJ.GREEN_TOOLS.includes(k) ? 'g' : SJ.TOOL_ICONS.includes(k) ? 'o' : ''; };
 
   /* ---------------- Маршрутизация ---------------- */

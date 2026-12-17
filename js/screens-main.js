@@ -221,7 +221,7 @@
           ${cur ? `<button class="btn btn-dark md mt16" data-go="${E(t.go)}">${t.type === 'security' ? 'Смотреть' : 'Начать здесь'}</button>` : ''}</div></div>`;
       }).join('');
       return `<div class="glow"></div><div class="plan-grid"><div class="plan-left">
-        <div class="home-top"><span style="width:64px"></span><button class="pill-btn" data-go="chat">Поговори с ${E(BOT)} ${A.logo(20)}</button><button class="streak-badge" data-go="streak" aria-label="Стрик">${I('sprout', 'sm')}${streak}</button></div>
+        <div class="home-top"><span style="width:64px"></span><button class="pill-btn" data-go="chat">Поговори с ${E(BOT)} ${A.lupil(24)}</button><button class="streak-badge" data-go="streak" aria-label="Стрик">${I('sprout', 'sm')}${streak}</button></div>
         <div class="hero"><div class="hero-wrap"><div class="hero-circle">${ringSVG()}<div class="hero-msg"></div><span class="hero-cursor"></span>
           <button class="btn btn-dark sm hero-btn" data-go="day-insight/${SJ.today()}">${I('sparkles', 'sm')} Инсайты дня</button></div></div></div></div>
         <div class="plan-right" id="tasksBlock"><button class="section-title" id="tasksTitle" style="width:100%" data-go="program"><span>Сегодняшние задачи</span><span class="more">~${mins} мин ${I('chevron-right', 'xs')}</span></button>
@@ -442,7 +442,7 @@
       const sec = (title, body, cls = '') => `<section class="ex-sec ${cls}"><h2 class="ex-h">${title}</h2>${body}</section>`;
       return `<div class="glow soft"></div><div class="ex">
       <div class="ex-top"><h1 class="h1">Изучить</h1><button class="ex-fav" data-go="favorites" aria-label="Избранное">${I('heart')}</button></div>
-      ${sec('Саморефлексия', `<div class="ex-grid">${exTile('mood', 'Трекер настроения', 'mood')}${exTile('journal', 'Умный дневник', 'journal')}${exTile('notebook', 'Блокнот', 'notes')}${exTile('tests', 'Тесты', 'tests')}</div>`)}
+      ${sec('Саморефлексия', `<div class="ex-grid">${exTile('mood', 'Трекер настроения', 'mood')}${exTile('journal', 'Умный дневник', 'journal')}${exTile('notebook', 'Блокнот', 'notes')}${exTile('tests', 'Тесты', 'tests')}${exTile('lupil', `<span translate="no">${E(BOT)}</span>`, 'chat')}</div>`)}
       ${sec('Упражнения', `<div class="ex-grid">${exTile('breathing', 'Дыхание', 'breathing')}${exTile('affirmations', 'Аффирмации', 'affirmations')}${exTile('quotes', 'Цитаты', 'quotes')}${exTile('challenges', 'Челленджи', 'challenges')}${exTile('meditation', 'Медитации', 'meditations')}${exTile('sounds', 'Звуки', 'sounds')}</div>`)}
       ${sec('Для тебя сейчас', `<div class="ex-rail ex-cols">${C.collections.map((c) => `<button class="ex-col" data-go="collection/${c.id}"><span class="art">${A.blob(c.id + 'c', c.pal, 92)}</span><span class="meta"><b>${E(c.title)}</b><span>${c.items.length} практик</span></span></button>`).join('')}</div>`)}
       ${disc.length ? sec('Обнаружить', `<div class="ex-rail ex-discs">${disc.map((x) => `<div class="ex-disc"><button class="ex-disc-x" data-act="discX" data-k="${x[0]}" aria-label="Скрыть">${I('x', 'sm')}</button><button class="ex-disc-b" data-act="disc" data-k="${x[0]}">${SJ.toolIcon(x[2], 40)}<b>${x[1]}</b></button></div>`).join('')}</div>`) : ''}
@@ -753,7 +753,7 @@
       : !r.practiceSec ? 'Добавь короткую медитацию перед сном — 5 минут тишины отлично помогают восстановиться.'
       : pick(['Продолжай в том же ритме. А ещё попробуй сделать одну маленькую приятную вещь только для себя.', 'Сохрани этот ритм и обрати внимание, что сегодня помогло больше всего — завтра можно начать именно с этого.']);
     parts.push({ title: 'На завтра', html: `<p>${E(tip)}</p>` });
-    parts.push({ cls: 'sign', html: `<p>Береги себя 💚</p><div class="row mt8" style="gap:8px">${A.logo(22)}<b translate="no">${E(APP)}</b></div>` });
+    parts.push({ cls: 'sign', html: `<p>Береги себя 💚</p><div class="row mt8" translate="no">${A.senLogo(20)}</div>` });
     return parts;
   }
   SJ.route('day-insight', {

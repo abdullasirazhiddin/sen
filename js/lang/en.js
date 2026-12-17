@@ -2068,5 +2068,13 @@ window.SJ_DICT.en = {
 "Твои записи уже в Google Диске. Открой новый адрес и войди тем же аккаунтом Google — всё вернётся.": "Your entries are already in Google Drive. Open the new address and sign in with the same Google account, and everything will be back.",
 "Открой новый адрес — дальше всё работает там.": "Open the new address; everything works there from now on.",
 "Если Sen установлен на экран «Домой», установи его заново с нового адреса, а старый значок удали.": "If Sen is installed on your Home Screen, install it again from the new address and remove the old icon.",
-"Открыть новый адрес": "Open the new address"
+"Открыть новый адрес": "Open the new address",
+"Продукт бренда": "A product of the brand",
+"Sen Jurek — бренд продуктов для ментального здоровья: Sen и ИИ-собеседник Lupil mind.": "Sen Jurek is a brand of mental health products: Sen and the AI companion Lupil mind.",
+"Этот разговор сохранится в истории — её можно открыть на сайте Lupil mind.": "This conversation will stay in your history, which you can open on the Lupil mind website.",
+"Начни разговор с чистого листа.": "Start the conversation with a clean slate.",
+"Удалить этот разговор": "Delete this conversation",
+"Все разговоры в Lupil mind": "All conversations in Lupil mind",
+"Разговор удалён": "Conversation deleted",
+"Разговоры с Lupil mind тоже будут удалены — и здесь, и на его сайте.": "Your conversations with Lupil mind will be deleted too, both here and on its website."
 };

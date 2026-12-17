@@ -949,3 +949,18 @@ a.btn{text-decoration:none}
 .moved-host{font-weight:700;font-size:16px;color:var(--brand-deep,#6B8F3A);word-break:break-all}
 .moved .auth-ic.sync-ic{background:var(--brand-soft);color:var(--ink)}
 .moved .auth-ic.sync-ic .ico{width:26px;height:26px}
+
+/* ---------- Логотипы бренда (Sen, Sen Jurek, Lupil mind) ---------- */
+.brand-logo{display:block;flex:none;color:var(--ink)}
+.lupil-mark{display:block;flex:none}
+.wordmark{gap:10px;align-items:center}
+.logo-by{display:inline-flex;align-items:center;gap:5px;margin-left:2px;font-size:11px;font-weight:700;color:var(--ink-3);white-space:nowrap}
+.logo-by .brand-logo,.brand-by .brand-logo{color:inherit}
+.brand-by{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:700}
+.splash-logo{display:grid;place-items:center}
+.about-logo{display:flex;justify-content:center}
+.about-brand{text-align:center}
+.about-brand .brand-logo{margin:0 auto}
+.chat-ava{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--brand-mist)}
+.gate-logo .lupil-mark,.chat-empty .lupil-mark{margin:0 auto}
+.pill-btn .lupil-mark{margin-right:-4px}

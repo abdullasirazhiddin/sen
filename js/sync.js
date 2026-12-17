@@ -101,6 +101,8 @@
     return r.json();
   };
   const remove = (id) => gfetch(`${API}/files/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+  /* для общих разговоров Lupil mind (js/talks.js): тот же Диск, та же скрытая папка */
+  SJ.drive = { list, read, upload, remove };
 
   /* ---------- слияние ---------- */
   const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);

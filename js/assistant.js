@@ -81,6 +81,36 @@
     },
   };
 
+  /* ---------------- Общие разговоры с сайтом Lupil mind (js/talks.js) ----------------
+     Sen показывает один разговор — st.chat (с id st.chatId). При открытии чата подтягивается
+     самый свежий разговор (например, начатый на сайте Lupil mind), после ответа — отправляется в Диск. */
+  const LT = window.LupilTalks;
+  const msgId = (m) => { if (!m.id) m.id = LT.msgKey(m); return m.id; };
+  let talkP = null, keepNew = false; // keepNew — человек сам начал новый разговор: не подменять его свежим
+  SJ.talkSync = (opts = {}) => {
+    if (!LT || !SJ.drive || !SJ.syncOn || !SJ.syncOn() || !/^https?:$/.test(location.protocol)) return Promise.resolve(false);
+    if (talkP) return talkP;
+    talkP = (async () => {
+      const st = SJ.state;
+      if (!st.chatId && st.chat.length) st.chatId = 'c' + (+st.chat[0].ts || Date.now()).toString(36); // история из прежних версий
+      st.chat.forEach(msgId);
+      const mine = st.chatId && st.chat.length ? [{ id: st.chatId, created: st.chat[0].ts, updated: st.chat[st.chat.length - 1].ts, src: 'sen', msgs: st.chat }] : [];
+      const gone = (st.chatGone || []).map((g) => ({ id: g.id, deleted: g.at, msgs: [] }));
+      const all = await LT.sync(SJ.drive, [...mine, ...gone]);
+      const cur = all.find((c) => c.id === st.chatId && !c.deleted), fresh = LT.latest(all);
+      let show = cur;
+      if (opts.open && fresh && (!cur || fresh.updated > cur.updated)) show = fresh; // на сайте разговор свежее — продолжаем его
+      const before = JSON.stringify([st.chatId, st.chat.map((m) => m.id)]);
+      if (show) { st.chatId = show.id; st.chat = show.msgs.map((m) => Object.assign({}, m)); }
+      else if (st.chatId && !cur) { st.chatId = ''; st.chat = []; } // разговор удалили на сайте
+      if (gone.length) st.chatGone = [];
+      const changed = before !== JSON.stringify([st.chatId, st.chat.map((m) => m.id)]);
+      if (changed || gone.length) SJ.save(true);
+      return changed;
+    })().catch((e) => { console.warn('[Lupil mind] разговоры:', e.message); return false; }).finally(() => { talkP = null; });
+    return talkP;
+  };
+
   /* ---------------- Экран чата ---------------- */
   const SUG = ['Я чувствую стресс', 'Я беспокоюсь о…', 'Мне не спится', 'Мне одиноко', 'Мне грустно', 'Хочу просто поговорить'];
   /* карточка помощи — часть приложения, а не ответ ИИ */
@@ -95,13 +125,13 @@
     ch.forEach((m) => { const k = SJ.dayKey(m.ts); if (k !== last) { out += `<div class="chat-day">${SJ.relDay(m.ts)}</div>`; last = k; } out += msgHTML(m); });
     return out;
   }
-  const emptyHTML = () => `<div class="chat-empty">${A.chatBubbles(96)}<p class="muted mt12">Напиши, что у тебя на душе. ${E(BOT)} выслушает и поможет разобраться.</p></div>`;
-  const head = (right = '') => `<div class="chat-head" style="position:relative;z-index:2"><button class="icon-btn" data-back>${I('x')}</button><span class="grow chat-title"><b class="h4" translate="no">${E(BOT)}</b><span class="xs faint bold">ИИ-собеседник · Google Gemini</span></span>${right}</div>`;
+  const emptyHTML = () => `<div class="chat-empty">${A.lupil(88)}<p class="muted mt12">Напиши, что у тебя на душе. ${E(BOT)} выслушает и поможет разобраться.</p></div>`;
+  const head = (right = '') => `<div class="chat-head" style="position:relative;z-index:2"><button class="icon-btn" data-back>${I('x')}</button><span class="chat-ava">${A.lupil(34)}</span><span class="grow chat-title"><b class="h4" translate="no">${E(BOT)}</b><span class="xs faint bold">ИИ-собеседник · Google Gemini</span></span>${right}</div>`;
 
   /* что мешает открыть чат: условия не приняты, нет года рождения, младше 18, ИИ выключен */
   const gate = () => (!AI.enabled || !AI.endpoint ? 'off' : SJ.age() == null ? 'age' : SJ.age() < 18 ? 'minor' : !SJ.aiConsented() ? 'consent' : '');
   function gateHTML(g) {
-    const top = `<div class="gate-logo">${A.chatBubbles(g === 'consent' ? 72 : 96)}<b class="h2 mt12" translate="no">${E(BOT)}</b><span class="small muted bold">ИИ-собеседник от ${E(BRAND)}</span></div>`;
+    const top = `<div class="gate-logo">${A.lupil(g === 'consent' ? 80 : 104)}<b class="h2 mt12" translate="no">${E(BOT)}</b><span class="small muted bold">ИИ-собеседник от ${E(BRAND)}</span></div>`;
     if (g === 'consent') {
       const li = (ic, t) => `<li>${I(ic, 'sm')}<span>${t}</span></li>`;
       return `${top}<h1 class="h2 mt24">Прежде чем начать</h1>
@@ -140,6 +170,8 @@
       const f = el.querySelector('#cf'); if (!f) return;
       const log = el.querySelector('#log'); log.scrollTop = log.scrollHeight;
       f.addEventListener('submit', (e) => { e.preventDefault(); send(el); });
+      const open = !keepNew; keepNew = false;
+      SJ.talkSync({ open }).then((changed) => { if (changed && SJ.current && SJ.current.el === el && !el._busy && !el.querySelector('#ci').value) SJ.refresh(); });
     },
     actions: {
       accept: () => {
@@ -153,8 +185,23 @@
       sug: (t) => { const el = SJ.current.el, i = el.querySelector('#ci'), v = SJ.t(t.dataset.t); if (v.endsWith('…')) { i.value = v.slice(0, -1) + ' '; i.focus(); } else { i.value = v; send(el); } },
       friend: () => SJ.share('Привет! Мне сейчас очень тяжело. Можешь побыть со мной на связи?', 'Сообщение близкому'),
       retry: (t) => { t.closest('.chat-err').remove(); send(SJ.current.el, true); },
-      reset: () => SJ.dialog(`<h2 class="h3" style="color:#fff">Начни новую главу</h2><p class="small mt8" style="opacity:.8">Новый разговор удалит все предыдущие сообщения и начнётся заново.</p><button class="btn btn-brand md mt20" data-act="go">Начать заново</button><button class="btn btn-ghost md mt8" style="color:#fff" data-act="close">Не сейчас</button>`,
-        { go: (t, e, close) => { close(); SJ.state.chat = []; SJ.save(); SJ.refresh(); } }, { dark: true }),
+      reset: () => {
+        const has = SJ.state.chat.length > 0;
+        SJ.dialog(`<h2 class="h3" style="color:#fff">Начни новую главу</h2><p class="small mt8" style="opacity:.8">${has ? `Этот разговор сохранится в истории — её можно открыть на сайте ${E(BOT)}.` : 'Начни разговор с чистого листа.'}</p>
+          <button class="btn btn-brand md mt20" data-act="go">Новый разговор</button>
+          ${has ? '<button class="btn btn-ghost md mt8" style="color:#fff" data-act="del">Удалить этот разговор</button>' : ''}
+          ${CFG.lupilUrl ? `<button class="btn btn-ghost md mt8" style="color:#fff" data-act="site">Все разговоры в ${E(BOT)}</button>` : ''}
+          <button class="btn btn-ghost md mt8" style="color:#fff;opacity:.7" data-act="close">Не сейчас</button>`,
+        {
+          go: (t, e, close) => { close(); const st = SJ.state; st.chatId = ''; st.chat = []; keepNew = true; SJ.save(); SJ.refresh(); },
+          del: (t, e, close) => {
+            close(); const st = SJ.state;
+            if (st.chatId) st.chatGone = [...(st.chatGone || []), { id: st.chatId, at: Date.now() }];
+            st.chatId = ''; st.chat = []; keepNew = true; SJ.save(); SJ.refresh(); SJ.talkSync(); SJ.toast('Разговор удалён');
+          },
+          site: (t, e, close) => { close(); window.open(CFG.lupilUrl, '_blank', 'noopener'); },
+        }, { dark: true });
+      },
     },
   });
   /* Ответ «печатается»: текст появляется плавно, успевая за потоком, с мигающим курсором. */
@@ -190,7 +237,8 @@
     else {
       text = i.value.trim(); if (!text) return;
       i.value = '';
-      const me = { role: 'me', text, ts: Date.now() }; if (CRISIS.test(text)) me.crisis = true;
+      const me = { id: SJ.uid(), role: 'me', text, ts: Date.now() }; if (CRISIS.test(text)) me.crisis = true;
+      if (!st.chatId) st.chatId = 'c' + SJ.uid();
       if (!st.chat.length) log.innerHTML = '';
       st.chat.push(me); SJ.markActive(); SJ.save();
       log.insertAdjacentHTML('beforeend', msgHTML(me));
@@ -208,8 +256,9 @@
       return;
     }
     await ty.end();
-    const m = { role: 'bot', ts: Date.now(), ...res, text: plain(res.text) };
+    const m = { id: SJ.uid(), role: 'bot', ts: Date.now(), ...res, text: plain(res.text) };
     st.chat.push(m); st.chat = st.chat.slice(-300); SJ.save();
     ty.finish(m); log.scrollTop = log.scrollHeight; el._busy = false;
+    SJ.talkSync(); // разговор виден и на сайте Lupil mind
   }
 })();

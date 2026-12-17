@@ -6,8 +6,9 @@
    ========================================================= */
 window.SJ_CONFIG = {
   appName: 'Sen',                 // название сервиса
-  brandName: 'Sen Jurek',         // бренд (экосистема продуктов); у Google приложение подписано как «Sen»
+  brandName: 'Sen Jurek',         // бренд (экосистема продуктов); у Google вход подписан названием бренда — «Sen Jurek»
   assistantName: 'Lupil mind',    // ИИ-собеседник — отдельный продукт Sen Jurek («Поговори с Lupil mind»)
+  lupilUrl: 'https://lupil-mind-by-senjurek.vercel.app', // сайт Lupil mind: там все разговоры (общие с чатом в Sen)
   supportEmail: '',               // например: 'hello@senjurek.kz' — появится в «О нас»
   instagram: '',                  // например: 'https://instagram.com/senjurek'
   website: 'https://sen-by-senjurek.vercel.app',   // основной адрес Sen (кнопка «Поделиться Sen»)

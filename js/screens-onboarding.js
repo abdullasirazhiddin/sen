@@ -29,7 +29,7 @@
   /* ---------- Заставка ---------- */
   SJ.route('splash', {
     cls: 'center flush',
-    render: () => `<div class="glow soft"></div><div>${A.logo(96)}</div><div class="logo-word mt16" style="font-size:26px">${E(APP.toLowerCase())}</div>`,
+    render: () => `<div class="glow soft"></div><div class="splash-logo" translate="no">${A.senLogo(64)}</div>`,
     mount() {
       const t = setTimeout(() => {
         const st = SJ.state;
@@ -47,7 +47,7 @@
     render: () => {
       const n = CFG.notice;
       return `<div class="flex-screen"><div style="height:300px;background:linear-gradient(160deg,var(--brand),#DDECC8);display:grid;place-items:center;border-radius:0 0 36px 36px">${A.mascot(n.kind === 'closing' ? 0.4 : 0.75, 190)}</div>
-      <div style="padding:26px 22px 0"><div class="row">${A.logo(24)}<b>${E(APP)}</b></div><h1 class="h1 mt16">${E(n.title)}</h1><p class="h4 mt12">${E(n.subtitle || '')}</p><p class="lead mt8">${E(n.text)}</p></div>
+      <div style="padding:26px 22px 0"><div class="row" translate="no">${A.senLogo(24)}</div><h1 class="h1 mt16">${E(n.title)}</h1><p class="h4 mt12">${E(n.subtitle || '')}</p><p class="lead mt8">${E(n.text)}</p></div>
       <div class="bottom-cta" style="padding:20px 22px 26px"><button class="btn btn-dark" data-act="exp">Экспорт всех данных</button><button class="btn btn-ghost mt8" data-act="later">Экспортирую позже</button></div></div>`;
     },
     actions: {

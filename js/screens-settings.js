@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const SJ = window.SJ, C = SJ.C, A = SJ.art, I = SJ.icon, E = SJ.esc, CFG = window.SJ_CONFIG;
-  const APP = CFG.appName;
+  const APP = CFG.appName, BOT = CFG.assistantName, BRAND = CFG.brandName || 'Sen Jurek';
   const GENDERS = [['m', 'Мужчина'], ['f', 'Женщина'], ['nb', 'Небинарный'], ['o', 'Другое'], ['n', 'Не указывать']];
   const THEMES = { system: 'Системная', light: 'Светлая', dark: 'Тёмная' };
   const row = (ic, label, sub, go, extra = '') => `<button class="item" ${go ? `data-go="${go}"` : ''} ${extra}>${ic === 'sparkles' || ic === 'life-buoy' ? `<span class="ic tool">${SJ.toolIcon(ic, 34)}</span>` : `<span class="ic">${I(ic, 'sm')}</span>`}<span class="label">${label}${sub ? `<span class="sub">${sub}</span>` : ''}</span>${I('chevron-right', 'sm')}</button>`;
@@ -31,7 +31,7 @@
         <div class="list-title">Правовая информация</div>
         <div class="list">${row('file-text', 'Правила и условия', '', 'legal/terms')}${row('shield-check', 'Политика конфиденциальности', '', 'legal/privacy')}${row('file-text', 'Согласие на обработку персональных данных', '', 'legal/consent')}</div>
         <div class="list mt24"><button class="item danger" data-act="wipe"><span class="ic" style="background:#F6E1DB;color:var(--danger)">${I('trash-2', 'sm')}</span><span class="label">Удалить все данные</span></button></div>
-        <div class="center-t mt32 faint small">${A.wordmark(22)}<div class="mt8">Версия ${SJ.version}</div></div>`;
+        <div class="center-t mt32 faint small"><div class="row" style="justify-content:center" translate="no">${A.senLogo(24)}</div><div class="mt8">Версия ${SJ.version}</div><div class="brand-by mt16" translate="no"><span>by</span>${A.brandLogo(14)}</div></div>`;
     },
     mount(el) {
       el.querySelector('#impFile').addEventListener('change', async (e) => {
@@ -85,7 +85,7 @@
     },
     actions: {
       delSrv: async () => {
-        if (!(await SJ.confirm({ title: 'Удалить аккаунт?', text: 'Все записи будут удалены из твоего Google Диска и с этого устройства, а согласия — отозваны. На других устройствах записи исчезнут при следующей синхронизации. Это действие нельзя отменить. Перед удалением можно сделать экспорт.', ok: 'Удалить навсегда' }))) return;
+        if (!(await SJ.confirm({ title: 'Удалить аккаунт?', text: 'Все записи будут удалены из твоего Google Диска и с этого устройства, а согласия — отозваны. Разговоры с Lupil mind тоже будут удалены — и здесь, и на его сайте. На других устройствах записи исчезнут при следующей синхронизации. Это действие нельзя отменить. Перед удалением можно сделать экспорт.', ok: 'Удалить навсегда' }))) return;
         SJ.busy(true, 'Удаляем записи из Google Диска…'); const ok = await SJ.sync.wipeRemote(); SJ.busy(false);
         if (!ok) return SJ.toast('Не удалось удалить записи из Google Диска: нет связи. Попробуй позже.');
         const srv = SJ.state.client && SJ.state.client.syncedAt;
@@ -272,9 +272,10 @@
 
   /* ---------- О нас и правовая информация ---------- */
   SJ.route('about', {
-    render: () => `${SJ.topbar()}<div style="display:grid;place-items:center" class="mt16">${A.appIcon(SJ.state.settings.icon, 96)}</div><h1 class="h1 center-t mt16">${E(APP)}</h1><p class="center-t faint small mt4">Версия ${SJ.version}</p>
+    render: () => `${SJ.topbar()}<div style="display:grid;place-items:center" class="mt16">${A.appIcon(SJ.state.settings.icon, 96)}</div><h1 class="h1 center-t mt16 about-logo" aria-label="${E(APP)}" translate="no">${A.senLogo(36)}</h1><p class="center-t faint small mt4">Версия ${SJ.version}</p>
       <div class="card mt24"><p>${E(APP)} помогает замечать своё состояние и бережно с ним работать: отмечать настроение, вести умный дневник, дышать, медитировать, слушать спокойные звуки и находить поддержку.</p><p class="mt12">Мы верим, что забота о себе начинается с маленьких шагов — пары минут в день.</p></div>
       <div class="card mt12"><b>Важно</b><p class="small muted mt8">${E(APP)} не является медицинским изделием и не заменяет консультацию врача, психолога или психотерапевта. Если тебе очень тяжело или есть мысли о причинении себе вреда — обратись за помощью прямо сейчас.</p><button class="btn btn-dark md mt12" data-go="helplines">Телефоны доверия</button></div>
+      <div class="card mt12 about-brand"><span class="xs faint bold">Продукт бренда</span><div class="mt8" translate="no">${A.brandLogo(22)}</div><p class="small muted mt8">${E(BRAND)} — бренд продуктов для ментального здоровья: ${E(APP)} и ИИ-собеседник ${E(BOT)}.</p></div>
       <div class="card mt12"><b>Благодарности</b><p class="small muted mt8">Шрифт Manrope (SIL Open Font License). Иконки Lucide (ISC License). Шрифт Onest (SIL Open Font License).</p></div>`,
   });
   SJ.route('legal', {

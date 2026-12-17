@@ -6,6 +6,7 @@
    в файлы сайта его класть нельзя.
    ========================================================= */
 import PROMPT from './prompt.mjs';
+import { brandOrigins, corsHeaders } from './auth.mjs';
 
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 // Проверено замером: gemini-3.6-flash с минимальными «размышлениями» отвечает за 2–3 секунды и так же полно,
@@ -16,10 +17,22 @@ const LIMITS = { body: 64 * 1024, messages: 20, chars: 2000 };
 const hits = new Map();
 let workingModel = null;
 
-const json = (status, obj) => new Response(JSON.stringify(obj), {
+const jsonRes = (status, obj, extra = {}) => new Response(JSON.stringify(obj), {
   status,
-  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra },
 });
+
+/* Где идёт разговор: в Sen (дополнение) или на сайте Lupil mind ({where} и {practices} в prompt.mjs). */
+export const PLACES = {
+  sen: {
+    where: 'Сейчас ты работаешь внутри приложения Sen (тоже от Sen Jurek) для заботы о ментальном здоровье.',
+    practices: 'Когда уместно, предлагай простые практики и разделы приложения: «Дыхание», «Медитации», «Звуки», «Умный дневник», «Трекер настроения», «Аффирмации», «Первая помощь» (там есть заземление 5-4-3-2-1).',
+  },
+  lupil: {
+    where: 'Сейчас с тобой говорят на сайте Lupil mind — это отдельное приложение-собеседник бренда Sen Jurek.',
+    practices: 'Когда уместно, предлагай простые практики прямо в разговоре и веди по ним шаг за шагом: медленное дыхание (вдох на 4 счёта, выдох на 6), квадратное дыхание, заземление 5-4-3-2-1, короткую запись мыслей. Если человеку нужны трекер настроения, дневник, медитации или звуки для сна, можно упомянуть приложение Sen от Sen Jurek.',
+  },
+};
 
 // Сколько сообщений в минуту принимать с одного адреса. На мероприятии все телефоны в одной Wi-Fi сети
 // выходят в интернет с одного адреса — тогда увеличьте RATE_LIMIT в настройках хостинга.
@@ -37,7 +50,8 @@ function systemPrompt(ctx = {}) {
   const name = String(ctx.name || '').trim().slice(0, 40);
   const phones = (Array.isArray(ctx.helplines) ? ctx.helplines : []).slice(0, 3).map((p) => String(p).slice(0, 120));
   const lang = { kk: 'казахский', ru: 'русский', en: 'английский' }[ctx.lang] || 'русский';
-  return PROMPT.replaceAll('{name}', name || 'не указано').replaceAll('{helplines}', phones.join('; ') || 'единый экстренный номер 112').replaceAll('{lang}', lang);
+  const place = ctx.app === 'lupil-mind' ? PLACES.lupil : PLACES.sen;
+  return PROMPT.replaceAll('{where}', place.where).replaceAll('{practices}', place.practices).replaceAll('{name}', name || 'не указано').replaceAll('{helplines}', phones.join('; ') || 'единый экстренный номер 112').replaceAll('{lang}', lang);
 }
 
 function cleanMessages(raw) {
@@ -127,14 +141,18 @@ function textStream(resp) {
 }
 
 export async function handleChat(request, env = {}, ip = '') {
+  // принимаем запросы только со своего сайта и с сайтов бренда (Lupil mind и адреса из ALLOWED_ORIGINS)
+  const origin = (request.headers.get('origin') || '').replace(/\/$/, '');
+  const url = new URL(request.url), host = request.headers.get('host') || url.host;
+  let own = !origin;
+  try { own = own || new URL(origin).host === host; } catch (e) { own = false; }
+  const site = !own && brandOrigins(env).includes(origin) ? origin : '';
+  const H = site ? corsHeaders(site) : {};
+  const json = (status, obj) => jsonRes(status, obj, H);
+  if (request.method === 'OPTIONS') return site ? new Response(null, { status: 204, headers: H }) : json(403, { error: 'Этот сайт не может обращаться к ассистенту' });
   if (request.method === 'GET') return json(200, { ok: true, key: !!env.GEMINI_API_KEY, model: workingModel });
   if (request.method !== 'POST') return json(405, { error: 'Метод не поддерживается' });
-
-  // принимаем запросы только со своего сайта (и с адресов из ALLOWED_ORIGINS)
-  const origin = (request.headers.get('origin') || '').replace(/\/$/, '');
-  const own = new URL(request.url).origin;
-  const allowed = String(env.ALLOWED_ORIGINS || '').split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
-  if (origin && origin !== own && !allowed.includes(origin)) return json(403, { error: 'Этот сайт не может обращаться к ассистенту' });
+  if (!own && !site) return json(403, { error: 'Этот сайт не может обращаться к ассистенту' });
 
   if (!env.GEMINI_API_KEY) return json(503, { error: 'На сервере не задан GEMINI_API_KEY' });
   const who = ip || request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'anon';
@@ -155,7 +173,7 @@ export async function handleChat(request, env = {}, ip = '') {
   try {
     const upstream = await openStream(env, payload);
     return new Response(textStream(upstream), {
-      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' },
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no', ...H },
     });
   } catch (e) {
     console.error('Gemini:', e.status, e.message);

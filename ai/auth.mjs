@@ -40,10 +40,17 @@ const withDefaults = (env) => ({ ...PUBLIC, ...Object.fromEntries(Object.entries
 const enc = new TextEncoder();
 const hits = new Map();
 
-const json = (status, obj) => new Response(JSON.stringify(obj), {
+const json = (status, obj, extra = {}) => new Response(JSON.stringify(obj), {
   status,
-  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extra },
 });
+
+/* Сайты бренда Sen Jurek, которым можно обращаться к этому серверу с другого адреса.
+   Lupil mind живёт на своём сайте, но входит через общий клиент Google бренда и общий сервер.
+   Дополнительные адреса — в ALLOWED_ORIGINS (через запятую). */
+export const BRAND_ORIGINS = ['https://lupil-mind-by-senjurek.vercel.app'];
+export const brandOrigins = (env = {}) => [...BRAND_ORIGINS, ...String(env.ALLOWED_ORIGINS || '').split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean)];
+export const corsHeaders = (origin) => ({ 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' });
 
 function rateOk(ip, perHour = 30) {
   const now = Date.now();
@@ -172,10 +179,11 @@ async function tokenCall(env, params) {
   const t = await r.json().catch(() => ({}));
   return { ok: r.ok && !!t.access_token, t };
 }
-async function googleCode(env, d, host) {
+async function googleCode(env, d, host, site = '') {
   let redirect;
   try { redirect = new URL(String(d.redirectUri || '')); } catch (e) { throw new Error('Неверный запрос входа'); }
-  if (redirect.host !== host || !/^https?:$/.test(redirect.protocol)) throw new Error('Неверный запрос входа');
+  // адрес возврата — этот сайт или сайт бренда, с которого пришёл запрос (например, Lupil mind)
+  if ((redirect.host !== host && redirect.origin !== site) || !/^https?:$/.test(redirect.protocol)) throw new Error('Неверный запрос входа');
   const { ok, t } = await tokenCall(env, { code: d.code, redirect_uri: redirect.href, grant_type: 'authorization_code' });
   if (!ok) throw new Error('Google не подтвердил вход');
   const who = await google(env, { token: t.access_token });
@@ -192,59 +200,65 @@ const PROVIDERS = {
 export async function handleAuth(request, rawEnv = {}, ip = '') {
   const env = withDefaults(rawEnv);
   const secretOk = !!authSecret(env);
+  const origin = (request.headers.get('origin') || '').replace(/\/$/, '');
+  const host = request.headers.get('host') || new URL(request.url).host;
+  let cross = false;
+  try { cross = !!origin && new URL(origin).host !== host; } catch (e) { cross = true; }
+  const site = cross && brandOrigins(env).includes(origin) ? origin : ''; // разрешённый сайт бренда
+  const H = site ? corsHeaders(site) : {};
+  const reply = (status, obj) => json(status, obj, H);
+  if (request.method === 'OPTIONS') return site ? new Response(null, { status: 204, headers: H }) : reply(403, { error: 'Запрос с чужого сайта' });
   if (request.method === 'GET') {
     const out = { ok: true };
     for (const [k, p] of Object.entries(PROVIDERS)) out[k] = secretOk && enabled(env).includes(k) && p.ready(env) ? String(p.pub(env)) : null;
     out.googleSync = !!out.google && syncReady(env);
-    return json(200, out);
+    return reply(200, out);
   }
-  if (request.method !== 'POST') return json(405, { error: 'Метод не поддерживается' });
+  if (request.method !== 'POST') return reply(405, { error: 'Метод не поддерживается' });
 
-  const origin = request.headers.get('origin');
-  const host = request.headers.get('host');
-  if (origin && host && new URL(origin).host !== host) return json(403, { error: 'Запрос с чужого сайта' });
+  if (cross && !site) return reply(403, { error: 'Запрос с чужого сайта' });
   const raw = await request.text();
-  if (raw.length > 8192) return json(413, { error: 'Слишком большой запрос' });
+  if (raw.length > 8192) return reply(413, { error: 'Слишком большой запрос' });
   let d;
-  try { d = JSON.parse(raw); } catch (e) { return json(400, { error: 'Неверный формат запроса' }); }
+  try { d = JSON.parse(raw); } catch (e) { return reply(400, { error: 'Неверный формат запроса' }); }
 
   /* новый токен Google Диска для синхронизации (раз в час на устройство) */
   if (d && d.action === 'refresh') {
-    if (!rateOk('r:' + (ip || 'unknown'), 600)) return json(429, { error: 'Слишком много запросов. Попробуй позже.' });
-    if (!secretOk || !syncReady(env)) return json(503, { error: 'Синхронизация пока не подключена', code: 'off' });
-    if (typeof d.rt !== 'string' || d.rt.length > 2048 || !(await verifyProof(env, String(d.id || ''), d.token))) return json(401, { error: 'Войди снова', code: 'revoked' });
+    if (!rateOk('r:' + (ip || 'unknown'), 600)) return reply(429, { error: 'Слишком много запросов. Попробуй позже.' });
+    if (!secretOk || !syncReady(env)) return reply(503, { error: 'Синхронизация пока не подключена', code: 'off' });
+    if (typeof d.rt !== 'string' || d.rt.length > 2048 || !(await verifyProof(env, String(d.id || ''), d.token))) return reply(401, { error: 'Войди снова', code: 'revoked' });
     let rt;
-    try { rt = await openRt(env, String(d.id), d.rt); } catch (e) { return json(401, { error: 'Войди снова', code: 'revoked' }); }
+    try { rt = await openRt(env, String(d.id), d.rt); } catch (e) { return reply(401, { error: 'Войди снова', code: 'revoked' }); }
     const { ok, t } = await tokenCall(env, { refresh_token: rt, grant_type: 'refresh_token' }).catch(() => ({ ok: false, t: {} }));
     if (!ok) return t.error === 'invalid_grant' ? json(401, { error: 'Доступ к Google Диску отозван — войди снова', code: 'revoked' }) : json(502, { error: 'Google недоступен. Попробуй позже.', code: 'temp' });
-    return json(200, { ok: true, at: t.access_token, exp: Date.now() + (+t.expires_in || 3600) * 1000 });
+    return reply(200, { ok: true, at: t.access_token, exp: Date.now() + (+t.expires_in || 3600) * 1000 });
   }
 
-  if (!rateOk(ip || 'unknown')) return json(429, { error: 'Слишком много попыток входа. Попробуй позже.' });
+  if (!rateOk(ip || 'unknown')) return reply(429, { error: 'Слишком много попыток входа. Попробуй позже.' });
 
   /* вход Google с кодом: заодно выдаются токены для Google Диска */
   if (d && d.provider === 'google' && typeof d.code === 'string') {
-    if (d.code.length < 10 || d.code.length > 2048) return json(400, { error: 'Неверный запрос входа' });
-    if (!secretOk || !enabled(env).includes('google') || !syncReady(env)) return json(503, { error: 'Этот способ входа пока не подключён' });
+    if (d.code.length < 10 || d.code.length > 2048) return reply(400, { error: 'Неверный запрос входа' });
+    if (!secretOk || !enabled(env).includes('google') || !syncReady(env)) return reply(503, { error: 'Этот способ входа пока не подключён' });
     try {
-      const { who, drive } = await googleCode(env, d, host || new URL(request.url).host);
+      const { who, drive } = await googleCode(env, d, host, site);
       const id = await identityId('google', who.sub);
       if (drive.rt) drive.rt = await sealRt(env, id, drive.rt);
-      return json(200, { ok: true, provider: 'google', id, token: await proofFor(env, id), email: who.email, name: who.name, drive });
+      return reply(200, { ok: true, provider: 'google', id, token: await proofFor(env, id), email: who.email, name: who.name, drive });
     } catch (e) {
-      return json(401, { error: e.message || 'Не удалось подтвердить вход' });
+      return reply(401, { error: e.message || 'Не удалось подтвердить вход' });
     }
   }
 
   const p = PROVIDERS[d && d.provider];
-  if (!p || typeof d.token !== 'string' || d.token.length < 20 || d.token.length > 4096) return json(400, { error: 'Неверный запрос входа' });
-  if (!secretOk || !enabled(env).includes(d.provider) || !p.ready(env)) return json(503, { error: 'Этот способ входа пока не подключён' });
+  if (!p || typeof d.token !== 'string' || d.token.length < 20 || d.token.length > 4096) return reply(400, { error: 'Неверный запрос входа' });
+  if (!secretOk || !enabled(env).includes(d.provider) || !p.ready(env)) return reply(503, { error: 'Этот способ входа пока не подключён' });
 
   try {
     const who = await p.check(env, d);
     const id = await identityId(d.provider, who.sub);
-    return json(200, { ok: true, provider: d.provider, id, token: await proofFor(env, id), email: who.email, name: who.name });
+    return reply(200, { ok: true, provider: d.provider, id, token: await proofFor(env, id), email: who.email, name: who.name });
   } catch (e) {
-    return json(401, { error: e.message || 'Не удалось подтвердить вход' });
+    return reply(401, { error: e.message || 'Не удалось подтвердить вход' });
   }
 }

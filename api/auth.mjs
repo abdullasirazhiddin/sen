@@ -6,3 +6,4 @@ import { handleAuth } from '../ai/auth.mjs';
 const ip = (request) => request.headers.get('x-real-ip') || '';
 export const GET = (request) => handleAuth(request, process.env);
 export const POST = (request) => handleAuth(request, process.env, ip(request));
+export const OPTIONS = (request) => handleAuth(request, process.env); // запросы с сайта Lupil mind (CORS)
