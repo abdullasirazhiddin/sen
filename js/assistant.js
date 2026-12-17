@@ -135,14 +135,14 @@
     <ul class="small">${helplines().map((x) => `<li>${E(SJ.t(x.title))}: <a href="tel:${E(String(x.phone).replace(/[^\d+]/g, ''))}" translate="no">${E(x.phone)}</a></li>`).join('')}${helplines().some((x) => String(x.phone).trim() === '112') ? '' : '<li>Экстренные службы: <a href="tel:112" translate="no">112</a></li>'}</ul>
     <div class="acts"><button class="chip sel" data-go="helplines">Телефоны доверия</button><button class="chip" data-act="friend">Написать близкому</button></div></div>`;
   const msgHTML = (m) => m.role === 'me' ? `<div class="msg me" translate="no">${E(m.text)}</div>${m.crisis ? helpCard() : ''}`
-    : `<div class="msg bot" data-ai-generated="true"><span translate="no">${E(m.text)}</span><div class="msg-note ai">Ответ создан ИИ</div>${m.acts && m.acts.length ? `<div class="acts">${m.acts.map((a) => `<button class="chip" data-go="${E(a[1])}">${E(a[0])}</button>`).join('')}</div>` : ''}</div>`;
+    : `<div class="msg bot" data-ai-generated="true"><span translate="no">${E(m.text)}</span>${m.acts && m.acts.length ? `<div class="acts">${m.acts.map((a) => `<button class="chip" data-go="${E(a[1])}">${E(a[0])}</button>`).join('')}</div>` : ''}</div>`;
   function logHTML() {
     const ch = SJ.state.chat; let out = '', last = '';
     ch.forEach((m) => { const k = SJ.dayKey(m.ts); if (k !== last) { out += `<div class="chat-day">${SJ.relDay(m.ts)}</div>`; last = k; } out += msgHTML(m); });
     return out;
   }
   const emptyHTML = () => `<div class="chat-empty">${A.lupil(88)}<p class="muted mt12">Напиши, что у тебя на душе. ${E(BOT)} выслушает и поможет разобраться.</p></div>`;
-  const head = (right = '') => `<div class="chat-head" style="position:relative;z-index:2"><button class="icon-btn" data-back>${I('x')}</button><span class="chat-ava">${A.lupil(34)}</span><span class="grow chat-title"><b class="h4" translate="no">${E(BOT)}</b><span class="xs faint bold">ИИ-собеседник · Google Gemini</span></span>${right}</div>`;
+  const head = (right = '') => `<div class="chat-head" style="position:relative;z-index:2"><button class="icon-btn" data-back>${I('x')}</button><span class="chat-ava">${A.lupil(34)}</span><span class="grow chat-title"><b class="h4" translate="no">${E(BOT)}</b></span>${right}</div>`;
 
   /* что мешает открыть чат: условия не приняты, нет года рождения, младше 18, ИИ выключен */
   const gate = () => (!AI.enabled || !AI.endpoint ? 'off' : SJ.age() == null ? 'age' : SJ.age() < 18 ? 'minor' : !SJ.aiConsented() ? 'consent' : '');
@@ -179,7 +179,8 @@
       return `<div class="glow soft"></div>${head(`<button class="icon-btn" data-act="reset" aria-label="Новый разговор">${I('square-pen')}</button>`)}
       <div class="chat-log" id="log" style="position:relative;z-index:1">${st.chat.length ? logHTML() : emptyHTML()}</div>
       <div class="chat-input" style="position:relative;z-index:2"><div class="suggests">${SUG.map((s) => `<button class="chip" data-act="sug" data-t="${E(s)}">${E(s)}</button>`).join('')}</div>
-      <form class="input-pill" id="cf"><input id="ci" placeholder="Начни печатать…" autocomplete="off" maxlength="1000"><button class="icon-btn dark" style="width:40px;height:40px" aria-label="Отправить">${I('send-horizontal', 'sm')}</button></form></div>`;
+      <form class="input-pill" id="cf"><input id="ci" placeholder="Начни печатать…" autocomplete="off" maxlength="1000"><button class="icon-btn dark" style="width:40px;height:40px" aria-label="Отправить">${I('send-horizontal', 'sm')}</button></form>
+      <p class="chat-foot">Ответы создаёт ИИ и могут быть неточными.</p></div>`;
     },
     mount(el) {
       el.style.display = 'flex'; el.style.flexDirection = 'column';

@@ -838,9 +838,11 @@ a.btn{text-decoration:none}
 @media (prefers-reduced-motion:reduce){.nudge{animation:none}}
 
 /* ---------- «Изучить» ----------
-   Телефон: 4 плитки по 64 px от левого до правого края, ряды переносятся в те же 4 колонки.
-   Планшет и компьютер: 6 колонок; ленты карточек становятся сеткой. Без теней. */
-.ex{--tile:64px;--cols:4;--disc:color-mix(in srgb,var(--brand) 38%,var(--surface));position:relative}
+   Плитки: один и тот же промежуток --g между плитками по горизонтали и между рядами (от подписи до следующей плитки).
+   Колонок столько, сколько помещается плиток не меньше --tmin; плитки занимают колонку целиком, поэтому
+   промежутки не растягиваются на широком экране и не исчезают на узком (там просто меньше колонок).
+   Ленты карточек на планшете и компьютере становятся сеткой. Без теней. */
+.ex{--g:16px;--tmin:58px;--disc:color-mix(in srgb,var(--brand) 38%,var(--surface));position:relative}
 .ex-top{display:flex;align-items:center;justify-content:space-between;height:64px}
 .ex-fav{width:44px;height:44px;margin-right:-8px;display:grid;place-items:center;color:var(--ink);border-radius:50%}
 .ex-fav .ico{width:27px;height:27px;fill:currentColor;stroke-width:1.4}
@@ -848,15 +850,16 @@ a.btn{text-decoration:none}
 .ex-sec{margin-top:26px}
 .ex-top + .ex-sec{margin-top:12px}
 .ex-h{font-size:18px;font-weight:800;letter-spacing:-.01em;line-height:1.2;margin:0 0 14px}
-.ex-grid{display:grid;grid-template-columns:repeat(var(--cols),var(--tile));justify-content:space-between;row-gap:18px;container-type:inline-size}
-.ex-tile{width:var(--tile);display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--ink-2);-webkit-tap-highlight-color:transparent}
-.ex-tile .sq{width:var(--tile);height:var(--tile);border-radius:calc(var(--tile) * .3);background:var(--surface);display:grid;place-items:center}
+.ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tmin),1fr));gap:var(--g)}
+.ex-tile{min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--ink-2);-webkit-tap-highlight-color:transparent}
+.ex-tile .sq{width:100%;aspect-ratio:1;border-radius:30%;background:var(--surface);display:grid;place-items:center}
+.ex-tile .sq > svg,.ex-tile .sq > img{width:54%;height:54%}
 /* плитки не меняют фон ни при наведении, ни при нажатии; рамка — только для клавиатуры */
 .ex-tile:focus-visible{outline:none}
 .ex-tile:focus-visible .sq{outline:2px solid var(--ink);outline-offset:3px}
 /* подпись — по центру под иконкой, не шире ~12 знаков: длинная переходит на вторую строку по словам */
 .ex-tile .tl.brk{overflow-wrap:anywhere}
-.ex-tile .tl{width:calc(var(--tile) + 30px);flex:none;font-size:13px;font-weight:500;line-height:1.25;text-align:center;white-space:normal;overflow-wrap:normal;hyphens:manual;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.ex-tile .tl{width:calc(100% + var(--g) - 8px);flex:none;font-size:13px;font-weight:500;line-height:1.25;text-align:center;white-space:normal;overflow-wrap:normal;hyphens:manual;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 /* ленты карточек — до края экрана, следующая карточка выглядывает */
 .ex-rail{display:flex;gap:10px;overflow-x:auto;margin:0 -20px;padding:0 20px 2px;scroll-padding-inline:20px;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .ex-rail::-webkit-scrollbar{display:none}
@@ -873,13 +876,13 @@ a.btn{text-decoration:none}
 .ex-disc-b b{font-size:15px;font-weight:800;line-height:1.22;padding-right:2px;overflow-wrap:anywhere;hyphens:manual}
 .ex-disc-x{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--ink);z-index:1}
 .ex-disc-x .ico{width:17px;height:17px}
-@media (min-width:560px){.ex{--cols:6}} /* широкое окно телефона или узкое окно компьютера: шесть колонок, без больших пустот */
+@media (max-width:359px){.ex-tile .tl{font-size:12px}} /* очень узкий экран: подписи чуть мельче, чтобы не наезжали друг на друга */
+@media (min-width:560px){.ex{--g:20px;--tmin:68px}} /* широкое окно телефона или узкое окно компьютера */
 @media (min-width:768px){
-  .ex{--tile:72px;--cols:6}
+  .ex{--g:24px;--tmin:72px}
   .ex-sec{margin-top:34px}
   .ex-top + .ex-sec{margin-top:14px}
   .ex-h{font-size:20px;margin-bottom:16px}
-  .ex-grid{row-gap:22px}
   .ex-tile .tl{font-size:14px}
   .ex-rail{display:grid;gap:16px;overflow:visible;margin:0;padding:0;scroll-snap-type:none}
   .ex-cols{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
@@ -893,7 +896,7 @@ a.btn{text-decoration:none}
 }
 @media (min-width:1100px){
   .ex-screen{--col:820px}
-  .ex{--tile:76px}
+  .ex{--tmin:76px}
 }
 .ex .nobr{overflow-wrap:normal!important;hyphens:manual!important}
 
@@ -966,3 +969,5 @@ a.btn{text-decoration:none}
 .pill-btn .lupil-mark{margin-right:-4px}
 /* ответ ИИ задерживается — подпись рядом с точками */
 .typing .slow{font-weight:500;color:var(--ink-3)}
+/* одна пометка под полем ввода вместо пометки у каждого ответа */
+.chat-foot{margin:8px 0 0;text-align:center;font-size:11.5px;font-weight:500;line-height:1.3;color:var(--ink-3)}

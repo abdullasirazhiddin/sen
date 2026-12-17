@@ -70,6 +70,8 @@ const b64bytes = (s) => {
 const b64json = (s) => JSON.parse(new TextDecoder().decode(b64bytes(s)));
 const clip = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 const okEmail = (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v || '') ? String(v).toLowerCase().slice(0, 120) : '');
+// фото профиля Google — только ссылка на googleusercontent.com (без кавычек и пробелов)
+const okPic = (v) => (/^https:\/\/[a-z0-9-]+\.googleusercontent\.com\/[^\s"'<>]{1,400}$/.test(v || '') ? String(v) : '');
 const timeout = () => AbortSignal.timeout(8000);
 
 /* ---------- ключ доступа к профилю ---------- */
@@ -107,7 +109,7 @@ async function google(env, d) {
   const r = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: 'Bearer ' + d.token }, signal: timeout() });
   const u = await r.json().catch(() => ({}));
   if (!r.ok || !u.sub) throw new Error('Google не подтвердил вход');
-  return { sub: u.sub, email: u.email_verified === false ? '' : okEmail(u.email), name: clip(u.given_name || u.name, 60) };
+  return { sub: u.sub, email: u.email_verified === false ? '' : okEmail(u.email), name: clip(u.given_name || u.name, 60), picture: okPic(u.picture) };
 }
 
 async function facebook(env, d) {
@@ -244,7 +246,7 @@ export async function handleAuth(request, rawEnv = {}, ip = '') {
       const { who, drive } = await googleCode(env, d, host, site);
       const id = await identityId('google', who.sub);
       if (drive.rt) drive.rt = await sealRt(env, id, drive.rt);
-      return reply(200, { ok: true, provider: 'google', id, token: await proofFor(env, id), email: who.email, name: who.name, drive });
+      return reply(200, { ok: true, provider: 'google', id, token: await proofFor(env, id), email: who.email, name: who.name, picture: who.picture || '', drive });
     } catch (e) {
       return reply(401, { error: e.message || 'Не удалось подтвердить вход' });
     }
