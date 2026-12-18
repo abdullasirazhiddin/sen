@@ -113,6 +113,7 @@
   };
 
   SJ.route('journal', {
+    cls: 'white',
     render: () => {
       const q = SJ._jq || SJ.pickBy(C.journalQuestions, 'jq' + SJ.today());
       return `${SJ.topbar({ right: SJ.infoBtn() })}<h1 class="h1">Умный дневник</h1>
@@ -130,6 +131,7 @@
     },
   });
   SJ.route('notes', {
+    cls: 'white',
     render: () => `${SJ.topbar()}<h1 class="h1">Блокнот</h1><p class="muted mt8">Свободные заметки: мысли, планы, идеи — всё, что хочется выгрузить из головы.</p>
       ${SJ.state.notes.length ? listByDay(SJ.state.notes, 'note') : `<div class="empty">${A.notebook(110)}<b style="color:var(--ink)">Пока нет заметок</b><span class="small">Нажми на кнопку внизу, чтобы создать первую.</span></div>`}
       <button class="fab" data-go="note-edit/new" aria-label="Новая заметка">${I('square-pen', 'lg')}</button>`,

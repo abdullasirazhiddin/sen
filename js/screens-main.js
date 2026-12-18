@@ -263,7 +263,7 @@
     ['shield-check', 'Твои записи — только твои', 'Дневник, заметки, настроение и результаты тестов хранятся на твоём устройстве, а после входа через Google — ещё и в скрытой папке в твоём Google Диске.'],
     ['eye-off', 'Никто не читает дневник', 'Мы не отправляем записи на свой сервер и не показываем их другим людям.'],
     ['lock', 'Поставь PIN-код', 'В профиле можно включить защиту паролем — приложение будет просить PIN при входе.'],
-    ['download', 'Сохраняй резервную копию', 'Экспорт данных создаёт файл, из которого всё можно восстановить на другом устройстве.'],
+    ['download', 'Забери копию с собой', 'Экспорт данных сохраняет файл со всеми твоими записями — например, если решишь удалить свои данные.'],
     ['trash-2', 'Ты управляешь данными', 'Удалить все записи можно в любой момент — в один шаг в профиле.'],
   ];
   SJ.route('security', {
@@ -394,7 +394,7 @@
   });
   SJ.route('goals', {
     render: () => `<div class="glow soft"></div><div class="flex-screen">${SJ.topbar()}<h1 class="h1">Твои цели</h1><p class="muted mt8">Выбери то, над чем хочешь работать. Задания подстроятся.</p>
-      <div class="pick-grid two mt24">${C.goals.map((g) => `<button class="pick ${SJ.state.program.goals.includes(g.id) ? 'sel' : ''}" data-act="t" data-id="${g.id}" style="min-height:110px"><span class="emo">${g.emo}</span>${g.label}</button>`).join('')}</div>
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px 0"><div class="pick-grid two">${C.goals.map((g) => `<button class="pick ${SJ.state.program.goals.includes(g.id) ? 'sel' : ''}" data-act="t" data-id="${g.id}" style="min-height:110px"><span class="emo">${g.emo}</span>${g.label}</button>`).join('')}</div></div>
       <div class="bottom-cta"><button class="btn btn-dark" data-act="save">Сохранить</button></div></div>`,
     mount(el) { el._sel = [...SJ.state.program.goals]; },
     actions: {
@@ -485,6 +485,7 @@
     return null;
   };
   SJ.route('favorites', {
+    cls: 'white',
     render: () => {
       const favs = SJ.state.favorites.map((f) => ({ f, m: SJ.favMeta(f) })).filter((x) => x.m);
       if (!favs.length) return `${SJ.topbar()}<h1 class="h1">Избранное</h1><div class="empty mt24"><div class="float">${A.logo(90, { leaf: '#93B064' })}</div><h3 class="h3" style="color:var(--ink)">Пока нет избранного</h3><p>Нажимай ♡ в упражнениях, медитациях и цитатах, которые понравились, — они появятся здесь.</p>
@@ -565,7 +566,16 @@
         if (st.profileRadar0 || st.profileRadar) body += `<div class="section-title">${SJ.fmtDate(SJ.state.program.startedAt)}</div><div class="card"><div class="row">${A.dotIcon('target')}<b>Колесо жизненного баланса</b></div><div class="mt12">${SJ.chart.radar(st.profileRadar0 || st.profileRadar, 260)}</div><p class="xs faint center-t">По ответам при знакомстве</p></div>`;
       }
       return `<div class="row between" style="height:64px"><h1 class="h1">График</h1><button class="chip ${flt.length ? 'sel' : ''}" data-act="filter">${I('list-filter', 'xs')} Фильтр${flt.length ? ' · ' + flt.length : ''}</button></div>
-        <div class="seg">${[['month', 'Месяц'], ['day', 'День'], ['all', 'Все записи']].map((v) => `<button class="${view === v[0] ? 'on' : ''}" data-act="view" data-v="${v[0]}">${v[1]}</button>`).join('')}</div>${body}`;
+        ${body}<div class="tl-dock-space"></div>`;
+    },
+    mount(el) {
+      // переключатель «Месяц / День / Все записи» — внизу над панелью вкладок, как в макете
+      const view = SJ._tlView || 'day', app = document.getElementById('app');
+      const dock = document.createElement('div'); dock.className = 'tl-dock';
+      dock.innerHTML = `<div class="seg soft">${[['month', 'Месяц'], ['day', 'День'], ['all', 'Все записи']].map((v) => `<button class="${view === v[0] ? 'on' : ''}" data-v="${v[0]}">${SJ.esc(v[1])}</button>`).join('')}</div>`;
+      dock.addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; SJ._tlView = b.dataset.v; SJ.refresh(); });
+      app.appendChild(dock);
+      SJ.onLeave(() => dock.remove());
     },
     actions: {
       ...tabActs,

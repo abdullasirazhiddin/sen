@@ -116,7 +116,6 @@
     actions: { info: () => SJ.stories(SJ.intros.challenges()) },
   });
   SJ.route('challenge', {
-    cls: 'white',
     render: () => {
       const ch = chState(), act = ch.active, c = act || SJ.todayChallenge();
       const goal = C.goals.find((g) => g.id === c.goal);
@@ -165,6 +164,7 @@
       <div class="input-pill mt12" style="box-shadow:none;padding:4px 4px 4px 14px"><input placeholder="${comments.length ? 'Добавить комментарий' : 'Добавить первый комментарий'}" data-cin="${p.pid}" maxlength="300"><button class="icon-btn" style="width:36px;height:36px" data-act="cm" data-pid="${p.pid}">${I('send-horizontal', 'sm')}</button></div></div>`;
   };
   SJ.route('community', {
+    cls: 'white',
     render: () => {
       const qi = qIndex(), q = C.communityQuestions[qi], mine = SJ.state.community.answers[q];
       const team = { pid: 'team' + qi, dark: 1, name: 'Команда ' + (CFG.brandName || 'Sen Jurek'), ava: A.logo(22), when: 'Сегодня', text: C.teamAnswers[qi] };
@@ -197,6 +197,7 @@
     actions: { pub: () => { const v = document.getElementById('ans').value.trim(); if (v.length < 2) return SJ.toast('Напиши хотя бы пару слов'); const q = C.communityQuestions[qIndex()]; const ex = SJ.state.community.answers[q]; SJ.state.community.answers[q] = { text: v, ts: ex ? ex.ts : Date.now() }; SJ.markActive(); SJ.save(); SJ.back(); } },
   });
   SJ.route('community-history', {
+    cls: 'white',
     render: () => {
       const ans = Object.entries(SJ.state.community.answers).sort((a, b) => b[1].ts - a[1].ts);
       return `${SJ.topbar()}<h1 class="h1">История</h1>${ans.length ? `<div class="cards mt16">${ans.map(([q, a]) => `<div><p class="bold">${E(q)}</p><div class="post mt8"><div class="who"><span class="avatar">${SJ.state.profile.avatar || E(SJ.firstName()[0].toUpperCase())}</span><div><b>${E(SJ.firstName())}</b><div class="xs faint bold">${SJ.fmtDateY(a.ts)}</div></div></div><p class="mt8">${E(a.text)}</p></div></div>`).join('')}</div>`
@@ -207,6 +208,7 @@
   /* =================== СТАТЬИ =================== */
   const artThumb = (a, h = 90) => `<div style="height:${h}px;border-radius:16px;background:linear-gradient(135deg,var(--brand-soft),var(--sand));display:grid;place-items:center;overflow:hidden">${A.blob(a.id, a.pal, h * 0.9)}</div>`;
   SJ.route('articles', {
+    cls: 'white',
     render: () => {
       const cat = SJ._artCat || 'Все', feat = C.articles.find((a) => a.featured), list = C.articles.filter((a) => cat === 'Все' || a.cat === cat);
       return `${SJ.topbar()}<h1 class="h1">Статьи</h1>

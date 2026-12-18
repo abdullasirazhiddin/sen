@@ -10,10 +10,11 @@
   const row = (ic, label, sub, go, extra = '') => `<button class="item" ${go ? `data-go="${go}"` : ''} ${extra}>${ic === 'sparkles' || ic === 'life-buoy' ? `<span class="ic tool">${SJ.toolIcon(ic, 34)}</span>` : `<span class="ic">${I(ic, 'sm')}</span>`}<span class="label">${label}${sub ? `<span class="sub">${sub}</span>` : ''}</span>${I('chevron-right', 'sm')}</button>`;
 
   SJ.route('profile', {
+    cls: 'white',
     render: () => {
       const st = SJ.state, s = st.settings;
       return `${SJ.topbar()}<div class="row between"><h1 class="h1">${E(st.profile.name || 'Профиль')}</h1><button data-go="account" style="position:relative">${SJ.avatarHTML('lg')}<span style="position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:#1F1F1F;color:var(--brand);display:grid;place-items:center">${I('pencil', 'xs', 2.4)}</span></button></div>
-        <div class="list mt24">
+        <div class="list soft mt24">
           ${row('sparkles', 'Моя программа', E((C.programs.find((p) => p.id === st.program.id) || C.programs[0]).title), 'program')}
           ${row('bell', 'Уведомления', s.notif.enabled ? 'Включены' : 'Выключены', 'notifications')}
           ${row('heart', 'Иконка приложения', E(A.ICONS[s.icon].name), 'app-icon')}
@@ -22,33 +23,26 @@
           ${row('heart', 'Избранное', st.favorites.length + ' ' + SJ.plural(st.favorites.length, ['элемент', 'элемента', 'элементов']), 'favorites')}
         </div>
         <div class="list-title">Аккаунт и приложение</div>
-        <div class="list">${row('user', 'Аккаунт', 'Имя, год рождения, вход, согласия', 'account')}${row('globe', 'Язык', `<span translate="no">${SJ.langInfo(SJ.lang()).name}</span>`, 'language')}${row('lock', 'Защита паролем', s.pinEnabled ? 'PIN включён' : 'Выключена', 'pin')}${row('phone', 'Телефоны доверия', CFG.helplines[s.country] ? 'По умолчанию: ' + (CFG.helplines[s.country].flag || '') + ' ' + CFG.helplines[s.country].name : '', 'helplines')}</div>
+        <div class="list glyph">${row('user', 'Аккаунт', 'Имя, год рождения, вход, согласия', 'account')}${row('globe', 'Язык', `<span translate="no">${SJ.langInfo(SJ.lang()).name}</span>`, 'language')}${row('lock', 'Защита паролем', s.pinEnabled ? 'PIN включён' : 'Выключена', 'pin')}${row('phone', 'Телефоны доверия', CFG.helplines[s.country] ? 'По умолчанию: ' + (CFG.helplines[s.country].flag || '') + ' ' + CFG.helplines[s.country].name : '', 'helplines')}</div>
         <div class="list-title">Данные</div>
-        <div class="list">${row('shield-check', 'Безопасность данных', 'Как мы храним твои записи', 'security')}${row('download', 'Экспорт данных', 'Сохранить резервную копию', '', 'data-act="exp"')}${row('upload', 'Импорт данных', 'Восстановить из файла', '', 'data-act="imp"')}</div>
-        <input type="file" id="impFile" accept="application/json,.json" class="hidden">
+        <div class="list glyph">${row('shield-check', 'Безопасность данных', 'Как мы храним твои записи', 'security')}${row('download', 'Экспорт данных', 'Скачать копию всех своих записей', '', 'data-act="exp"')}</div>
         <div class="list-title">О нас</div>
-        <div class="list">${row('heart', 'Подробнее о ' + E(APP), '', 'about')}${row('share', 'Поделиться ' + E(APP) + ' с друзьями', '', '', 'data-act="shareApp"')}${CFG.instagram ? row('users', 'Мы в Instagram', '', '', 'data-act="insta"') : ''}${CFG.supportEmail ? row('mail', 'Написать нам', E(CFG.supportEmail), '', 'data-act="mail"') : ''}</div>
+        <div class="list glyph">${row('heart', 'Подробнее о ' + E(APP), '', 'about')}${row('share', 'Поделиться ' + E(APP) + ' с друзьями', '', '', 'data-act="shareApp"')}${CFG.instagram ? row('users', 'Мы в Instagram', '', '', 'data-act="insta"') : ''}${CFG.supportEmail ? row('mail', 'Написать нам', E(CFG.supportEmail), '', 'data-act="mail"') : ''}</div>
         <div class="list-title">Правовая информация</div>
-        <div class="list">${row('file-text', 'Правила и условия', '', 'legal/terms')}${row('shield-check', 'Политика конфиденциальности', '', 'legal/privacy')}${row('file-text', 'Согласие на обработку персональных данных', '', 'legal/consent')}</div>
-        <div class="list mt24"><button class="item danger" data-act="wipe"><span class="ic" style="background:#F6E1DB;color:var(--danger)">${I('trash-2', 'sm')}</span><span class="label">Удалить все данные</span></button></div>
+        <div class="list glyph">${row('file-text', 'Правила и условия', '', 'legal/terms')}${row('shield-check', 'Политика конфиденциальности', '', 'legal/privacy')}${row('file-text', 'Согласие на обработку персональных данных', '', 'legal/consent')}</div>
+        <div class="list glyph mt24">${SJ.signedIn() ? row('log-out', 'Выйти из аккаунта', '', '', 'data-act="signOut"') : ''}<button class="item danger" data-act="wipe"><span class="ic">${I('trash-2', 'sm')}</span><span class="label">Удалить все данные</span></button></div>
         <div class="center-t mt32 faint small"><div class="row" style="justify-content:center" translate="no">${A.senLogo(24)}</div><div class="mt8">Версия ${SJ.version}</div><div class="brand-by mt16" translate="no"><span>by</span>${A.brandLogo(14)}</div></div>`;
     },
-    mount(el) {
-      el.querySelector('#impFile').addEventListener('change', async (e) => {
-        const f = e.target.files[0]; if (!f) return;
-        if (!(await SJ.confirm({ title: 'Восстановить данные из файла?', text: 'Текущие записи на этом устройстве будут заменены данными из резервной копии.', ok: 'Восстановить' }))) return;
-        try { await SJ.importAll(f); SJ.applyTheme(); SJ.applyIcon(); SJ.toast('Данные восстановлены'); SJ.refresh(); } catch (err) { SJ.toast(err.message || 'Не удалось прочитать файл'); }
-      });
-    },
     actions: {
-      exp: async () => { await SJ.exportAll(); SJ.toast('Файл резервной копии сохранён'); },
-      imp: () => document.getElementById('impFile').click(),
+      exp: async () => { await SJ.exportAll(); SJ.toast('Копия данных сохранена в загрузках'); },
+      signOut: () => SJ.signOutFlow(),
       shareApp: () => SJ.share(`${APP} — приложение, которое помогает справляться со стрессом: дыхание, дневник, медитации и поддержка.${CFG.website ? ' ' + CFG.website : ''}`),
       insta: () => window.open(CFG.instagram, '_blank'),
       mail: () => (location.href = 'mailto:' + CFG.supportEmail),
       wipe: async () => {
         const srv = SJ.state.client && SJ.state.client.syncedAt, drive = SJ.syncOn && SJ.syncOn();
-        if (!(await SJ.confirm({ title: 'Удалить все данные?', text: 'Все записи, отметки настроения и настройки будут удалены с этого устройства.' + (drive ? ' Копия в твоём Google Диске тоже будет удалена — на других устройствах записи исчезнут при следующей синхронизации.' : '') + (srv ? ' Профиль в базе Sen тоже будет удалён, а согласие — отозвано.' : '') + ' Это действие нельзя отменить. Перед удалением можно сделать экспорт.', ok: 'Удалить навсегда' }))) return;
+        if (!(await SJ.confirm({ title: 'Удалить все данные?', text: 'Все записи, отметки настроения и настройки будут удалены с этого устройства.' + (drive ? ' Копия в твоём Google Диске тоже будет удалена — на других устройствах записи исчезнут при следующей синхронизации.' : '') + (srv ? ' Профиль в базе Sen тоже будет удалён, а согласие — отозвано.' : '') + ' Это действие нельзя отменить. Перед удалением можно скачать копию своих данных.', ok: 'Удалить навсегда',
+          extra: { label: 'Сначала скачать копию', icon: 'download', run: async (b) => { b.disabled = true; await SJ.exportAll(); b.disabled = false; SJ.toast('Копия данных сохранена в загрузках'); } } }))) return;
         if (drive) { SJ.busy(true, 'Удаляем копию из Google Диска…'); const ok = await SJ.sync.wipeRemote(); SJ.busy(false); if (!ok) return SJ.toast('Не удалось удалить копию из Google Диска: нет связи. Попробуй позже.'); }
         if (srv && !(await SJ.deleteClient())) return SJ.toast('Не удалось удалить профиль с сервера: нет связи. Попробуй позже.');
         const lang = SJ.lang();
@@ -60,26 +54,30 @@
 
   /* ---------- Аккаунт ---------- */
   const AVATARS = ['🌿', '🦊', '🐻', '🐼', '🦉', '🐢', '🐱', '🐶', '🌸', '🌻', '🍀', '⭐', '🌙', '🔥', '🐝', '🦋'];
-  SJ.route('account', {
-    render: () => {
-      const p = SJ.state.profile, c = SJ.state.client || {};
-      return `${SJ.topbar()}<h1 class="h1">Аккаунт</h1>
-        <div style="display:grid;place-items:center" class="mt24"><button data-act="ava" style="position:relative">${SJ.avatarHTML('xl')}<span style="position:absolute;right:0;bottom:0;width:30px;height:30px;border-radius:50%;background:#1F1F1F;color:var(--brand);display:grid;place-items:center">${I('pencil', 'xs', 2.4)}</span></button></div>
-        <div class="list mt24">
-          <button class="item" data-go="edit-name"><span class="label"><span class="sub">Как тебя зовут?</span>${E(p.name || 'Не указано')}</span>${I('chevron-right', 'sm')}</button>
-          <button class="item" data-go="edit-gender"><span class="label"><span class="sub">Как ты себя идентифицируешь?</span>${E((GENDERS.find((g) => g[0] === p.gender) || [0, 'Не указано'])[1])}</span>${I('chevron-right', 'sm')}</button>
-          <button class="item" data-go="edit-birth"><span class="label"><span class="sub">Год рождения</span>${E(p.birthYear || 'Не указан')}</span>${I('chevron-right', 'sm')}</button>
-        </div>
-        <div class="list-title">Аккаунт ${E(APP)}</div>
+  const accMore = (c) => `<div class="list-title">Аккаунт ${E(APP)}</div>
         <div class="list">
-          ${SJ.signedIn() ? `<button class="item" data-go="ob-account"><span class="auth-ic sm auth-${c.provider}">${SJ.providerLogo(c.provider)}</span><span class="label"><span class="sub">Вход через ${SJ.providerName(c.provider)}</span><span translate="no">${E(c.email || c.authName || '')}</span></span>${I('chevron-right', 'sm')}</button>`
-    : `<button class="item" data-go="ob-account"><span class="label"><span class="sub">Вход через Google</span>Профиль не сохранён</span><span class="xs bold brand-t">Сохранить</span>${I('chevron-right', 'sm')}</button>`}
           ${SJ.signedIn() && SJ.syncOn() ? `<button class="item" data-act="syncNow"><span class="ic">${I('cloud', 'sm')}</span><span class="label">Синхронизация с Google Диском<span class="sub" data-sync-status>${E(SJ.syncStatusText())}</span></span>${I('rotate-cw', 'sm')}</button>` : ''}
           ${SJ.signedIn() && !SJ.syncOn() && SJ.syncAvailable() && c.provider === 'google' ? `<button class="item" data-act="syncOn"><span class="ic">${I('cloud', 'sm')}</span><span class="label">Включить синхронизацию<span class="sub">Записи появятся на всех устройствах, где ты вошёл(ла) через Google</span></span><span class="xs bold brand-t">Включить</span></button>` : ''}
           ${SJ.signedIn() ? `<button class="item" data-go="consents"><span class="label"><span class="sub">Документы и согласия</span>Согласия</span>${I('chevron-right', 'sm')}</button>` : ''}
           ${SJ.signedIn() ? `<button class="item" data-act="signOut"><span class="ic">${I('log-out', 'sm')}</span><span class="label">Выйти из аккаунта</span>${I('chevron-right', 'sm')}</button>` : ''}
           ${SJ.signedIn() ? `<button class="item danger" data-act="delSrv"><span class="label">Удалить аккаунт<span class="sub">Записи будут удалены из Google Диска и с этого устройства, согласия — отозваны</span></span>${I('chevron-right', 'sm')}</button>` : ''}
+        </div>`;
+  SJ.route('account', {
+    cls: 'white',
+    render: () => {
+      const p = SJ.state.profile, c = SJ.state.client || {};
+      return `${SJ.topbar()}<h1 class="h1">Аккаунт</h1>
+        <div style="display:grid;place-items:center" class="mt24"><button data-act="ava" style="position:relative">${SJ.avatarHTML('xl')}<span style="position:absolute;right:0;bottom:0;width:30px;height:30px;border-radius:50%;background:#1F1F1F;color:var(--brand);display:grid;place-items:center">${I('pencil', 'xs', 2.4)}</span></button></div>
+        <div class="list soft mt24">
+          ${SJ.signedIn() ? `<button class="item" data-go="ob-account"><span class="auth-ic sm auth-${c.provider}">${SJ.providerLogo(c.provider)}</span><span class="label"><span class="sub">Вход через ${SJ.providerName(c.provider)}</span><span translate="no">${E(c.email || c.authName || '')}</span></span>${I('chevron-right', 'sm')}</button>`
+    : `<button class="item" data-go="ob-account"><span class="label"><span class="sub">Вход через Google</span>Профиль не сохранён</span><span class="xs bold brand-t">Сохранить</span>${I('chevron-right', 'sm')}</button>`}
         </div>
+        <div class="list mt16">
+          <button class="item" data-go="edit-name"><span class="label"><span class="sub">Как тебя зовут?</span>${E(p.name || 'Не указано')}</span>${I('chevron-right', 'sm')}</button>
+          <button class="item" data-go="edit-gender"><span class="label"><span class="sub">Как ты себя идентифицируешь?</span>${E((GENDERS.find((g) => g[0] === p.gender) || [0, 'Не указано'])[1])}</span>${I('chevron-right', 'sm')}</button>
+          <button class="item" data-go="edit-birth"><span class="label"><span class="sub">Год рождения</span>${E(p.birthYear || 'Не указан')}</span>${I('chevron-right', 'sm')}</button>
+        </div>
+        ${SJ.signedIn() ? accMore(c) : ''}
         ${SJ.signedIn() && !SJ.syncOn() && !c.syncedAt && c.lastError ? `<div class="notice mt16">${I('cloud', 'sm')}<span class="small">Профиль пока сохранён только на устройстве и будет отправлен в базу, как только она станет доступна.</span></div>` : ''}
         <div class="notice mt24">${I('shield-check', 'sm')}<span class="small">Записи хранятся в скрытой папке ${E(APP)} в твоём Google Диске, а на этом устройстве — их рабочая копия. Сервер ${E(APP)} эти записи не получает, и мы их не видим.</span></div>`;
     },
@@ -100,15 +98,18 @@
     },
   });
   SJ.route('edit-name', {
-    cls: 'white',
     render: () => `<div class="flex-screen">${SJ.topbar()}<h1 class="h1">Как тебя зовут?</h1><p class="muted mt8">Имя нужно, чтобы приложение обращалось к тебе лично.</p>
-      <input class="text-input mt24" id="nm" maxlength="40" value="${E(SJ.state.profile.name)}"><div class="bottom-cta"><button class="btn btn-dark" data-act="save">Сохранить</button></div></div>`,
-    mount: (el) => setTimeout(() => el.querySelector('#nm').focus(), 250),
+      <input class="big-input mt24" id="nm" maxlength="40" placeholder="Твоё имя" value="${E(SJ.state.profile.name)}" autocomplete="given-name"><div class="bottom-cta"><button class="btn btn-dark" data-act="save">Сохранить</button></div></div>`,
+    mount: (el) => {
+      const nm = el.querySelector('#nm'), b = el.querySelector('[data-act="save"]'), was = SJ.state.profile.name || '';
+      const upd = () => { const v = nm.value.trim(); b.disabled = !v || v === was; }; nm.addEventListener('input', upd); upd();
+      setTimeout(() => nm.focus(), 250);
+    },
     actions: { save: () => { const v = document.getElementById('nm').value.trim(); if (!v) return SJ.toast('Имя не может быть пустым'); SJ.state.profile.name = v; SJ.save(); SJ.back(); } },
   });
   SJ.route('edit-gender', {
     render: () => `<div class="flex-screen">${SJ.topbar()}<h1 class="h1">Выбрать пол</h1><p class="muted mt8">Это поможет лучше персонализировать приложение.</p>
-      <div class="options mt24">${GENDERS.map((g) => `<button class="option ${SJ.state.profile.gender === g[0] ? 'sel' : ''}" data-act="pick" data-v="${g[0]}" style="justify-content:center">${g[1]}</button>`).join('')}</div>
+      <div class="options solid mt24">${GENDERS.map((g) => `<button class="option ${SJ.state.profile.gender === g[0] ? 'sel' : ''}" data-act="pick" data-v="${g[0]}" style="justify-content:center">${g[1]}</button>`).join('')}</div>
       <div class="bottom-cta"><button class="btn btn-dark" data-act="save">Сохранить</button></div></div>`,
     mount(el) { el._v = SJ.state.profile.gender; },
     actions: { pick: (t) => { SJ.current.el._v = t.dataset.v; t.parentElement.querySelectorAll('.option').forEach((o) => o.classList.toggle('sel', o === t)); }, save: () => { SJ.state.profile.gender = SJ.current.el._v || ''; SJ.save(); SJ.back(); } },
@@ -158,6 +159,7 @@
 
   /* ---------- Язык ---------- */
   SJ.route('language', {
+    cls: 'white',
     render: () => `${SJ.topbar()}<h1 class="h1">Выбрать язык</h1><p class="muted mt8">Язык интерфейса, напоминаний и ответов ассистента.</p>
       <div class="mt24">${SJ.langOptions(SJ.lang(), 'pick')}</div>`,
     actions: { pick: async (t) => { if (t.dataset.lang !== SJ.lang()) { await SJ.i18n.set(t.dataset.lang); SJ.toast(SJ.t('Язык изменён')); } } },
@@ -165,8 +167,7 @@
 
   /* ---------- Тема ---------- */
   SJ.route('theme', {
-    render: () => `<div class="flex-screen">${SJ.topbar()}<h1 class="h1">Выбрать тему</h1>
-      <div class="card mt24" style="display:grid;place-items:center;height:260px;background:linear-gradient(160deg,var(--brand-soft),var(--surface))">${A.mascot(0.85, 180)}</div>
+    render: () => `<div class="glow soft"></div><div class="flex-screen">${SJ.topbar()}<h1 class="h1">Выбрать тему</h1>
       <div class="bottom-cta"><div class="card row" style="justify-content:space-around;padding:10px">${Object.entries(THEMES).map(([k, v]) => `<button class="center-t" data-act="t" data-v="${k}" style="padding:10px 14px;border-radius:16px;${SJ.state.settings.theme === k ? 'background:var(--brand);color:#1F1F1F' : ''}"><div style="display:grid;place-items:center">${I(k === 'system' ? 'smartphone' : k === 'light' ? 'sun' : 'moon', 'lg')}</div><div class="small bold mt8">${v}</div></button>`).join('')}</div>
       <button class="btn btn-dark mt12" data-back>Готово</button></div></div>`,
     actions: { t: (t) => { SJ.state.settings.theme = t.dataset.v; SJ.save(); SJ.applyTheme(); SJ.refresh(); } },
@@ -174,6 +175,7 @@
 
   /* ---------- Иконка приложения ---------- */
   SJ.route('app-icon', {
+    cls: 'tint',
     render: () => {
       const cur = SJ.state.settings.icon;
       const tile = (k) => `<button data-act="pick" data-k="${k}" class="center-t" style="padding:6px;border-radius:20px;${cur === k ? 'outline:2.5px solid var(--ink)' : ''}"><div style="width:66px;height:66px;margin:0 auto">${A.appIcon(k, 66)}</div><div class="xs bold mt8">${A.ICONS[k].name}</div></button>`;
@@ -219,6 +221,7 @@
 
   /* ---------- PIN ---------- */
   SJ.route('pin', {
+    cls: 'white',
     render: () => {
       const s = SJ.state.settings;
       return `${SJ.topbar()}<h1 class="h1">Защита паролем</h1>
@@ -234,7 +237,7 @@
     },
   });
   SJ.route('pin-create', {
-    cls: 'center',
+    cls: 'center white',
     render: () => `${SJ.topbar()}<h1 class="h2" id="ttl">Создай PIN</h1><p class="muted mt8" id="sub">4 цифры, которые легко запомнить</p>
       <div class="pin-dots" id="dots">${'<i></i>'.repeat(4)}</div>
       <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-act="k" data-k="${n}">${n}</button>`).join('')}<span></span><button data-act="k" data-k="0">0</button><button class="ghost" data-act="del">⌫</button></div>`,

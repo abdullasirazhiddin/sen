@@ -361,8 +361,8 @@
   SJ.confirm = (o) => new Promise((res) => {
     let done = false;
     const d = SJ.dialog(`<h3 class="h3">${SJ.esc(o.title)}</h3>${o.text ? `<p class="muted mt8">${SJ.esc(o.text)}</p>` : ''}
-      <div class="col mt20"><button class="btn ${o.danger ? 'btn-dark' : 'btn-dark'} md" data-act="ok">${SJ.esc(o.ok || 'Да')}</button><button class="btn btn-ghost" data-act="no">${SJ.esc(o.cancel || 'Отмена')}</button></div>`,
-      { ok: (t, e, close) => { done = true; close(); res(true); }, no: (t, e, close) => { done = true; close(); res(false); } },
+      <div class="col mt20"><button class="btn ${o.danger ? 'btn-dark' : 'btn-dark'} md" data-act="ok">${SJ.esc(o.ok || 'Да')}</button>${o.extra ? `<button class="btn btn-ghost" data-act="extra">${SJ.icon(o.extra.icon || 'download', 'sm')}<span>${SJ.esc(o.extra.label)}</span></button>` : ''}<button class="btn btn-ghost" data-act="no">${SJ.esc(o.cancel || 'Отмена')}</button></div>`,
+      { ok: (t, e, close) => { done = true; close(); res(true); }, no: (t, e, close) => { done = true; close(); res(false); }, extra: (t) => o.extra && o.extra.run(t) },
       { onClose: () => { if (!done) res(false); } });
   });
   SJ.menu = (anchor, items) => {
@@ -530,15 +530,7 @@
     const files = await SJ.media.all().catch(() => []);
     const media = [];
     for (const f of files) media.push({ id: f.id, data: await SJ.blobToDataURL(f.blob) });
-    SJ.download('sen-jurek-backup-' + SJ.today() + '.json', JSON.stringify({ app: 'sen-jurek', version: SJ.version, exportedAt: new Date().toISOString(), state: SJ.state, media }, null, 1));
-  };
-  SJ.importAll = async (file) => {
-    const data = JSON.parse(await file.text());
-    if (!data || data.app !== 'sen-jurek' || !data.state) throw new Error('Это не файл резервной копии Sen');
-    await SJ.media.clear();
-    localStorage.removeItem('senjurek.syncbase'); // после восстановления из файла — объединить с Google Диском, ничего не удаляя
-    for (const m of data.media || []) { const b = await (await fetch(m.data)).blob(); await SJ.media.put(b, m.id); }
-    SJ.state = merge(DEFAULTS(), data.state); SJ.save(true);
+    SJ.download('sen-jurek-data-' + SJ.today() + '.json', JSON.stringify({ app: 'sen-jurek', version: SJ.version, exportedAt: new Date().toISOString(), state: SJ.state, media }, null, 1));
   };
 
   /* ---------------- Активность, стрик, задачи ---------------- */
